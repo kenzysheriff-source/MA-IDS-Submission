@@ -1,0 +1,211 @@
+{
+  "alerts_off": [
+    {
+      "agent": "traffic_monitor",
+      "correlation_token": "demo_entity_A_0123456789",
+      "corroborating_agents": [],
+      "corroborating_sites": [],
+      "decision": 1,
+      "event_id": "demo-net-1",
+      "priority": "original",
+      "site_id": "segment_network",
+      "timestamp": "2026-11-22T10:00:00Z"
+    },
+    {
+      "agent": "lateral_movement",
+      "correlation_token": "demo_entity_A_0123456789",
+      "corroborating_agents": [],
+      "corroborating_sites": [],
+      "decision": 1,
+      "event_id": "demo-id-1",
+      "priority": "original",
+      "site_id": "segment_identity",
+      "timestamp": "2026-11-22T10:03:00Z"
+    },
+    {
+      "agent": "behavior_analyst",
+      "correlation_token": "demo_entity_B_0123456789",
+      "corroborating_agents": [],
+      "corroborating_sites": [],
+      "decision": 1,
+      "event_id": "demo-user-1",
+      "priority": "original",
+      "site_id": "segment_users",
+      "timestamp": "2026-11-22T10:02:00Z"
+    },
+    {
+      "agent": "privilege_escalation",
+      "correlation_token": "demo_entity_B_0123456789",
+      "corroborating_agents": [],
+      "corroborating_sites": [],
+      "decision": 1,
+      "event_id": "demo-end-1",
+      "priority": "original",
+      "site_id": "segment_endpoint",
+      "timestamp": "2026-11-22T10:04:00Z"
+    },
+    {
+      "agent": "file_integrity",
+      "correlation_token": "demo_entity_C_0123456789",
+      "corroborating_agents": [],
+      "corroborating_sites": [],
+      "decision": 1,
+      "event_id": "demo-file-1",
+      "priority": "original",
+      "site_id": "segment_files",
+      "timestamp": "2026-11-22T10:05:00Z"
+    }
+  ],
+  "alerts_on": [
+    {
+      "agent": "traffic_monitor",
+      "correlation_token": "demo_entity_A_0123456789",
+      "corroborating_agents": [
+        "lateral_movement"
+      ],
+      "corroborating_sites": [
+        "segment_identity"
+      ],
+      "decision": 1,
+      "event_id": "demo-net-1",
+      "priority": "corroborated",
+      "site_id": "segment_network",
+      "timestamp": "2026-11-22T10:00:00Z"
+    },
+    {
+      "agent": "lateral_movement",
+      "correlation_token": "demo_entity_A_0123456789",
+      "corroborating_agents": [
+        "traffic_monitor"
+      ],
+      "corroborating_sites": [
+        "segment_network"
+      ],
+      "decision": 1,
+      "event_id": "demo-id-1",
+      "priority": "corroborated",
+      "site_id": "segment_identity",
+      "timestamp": "2026-11-22T10:03:00Z"
+    },
+    {
+      "agent": "behavior_analyst",
+      "correlation_token": "demo_entity_B_0123456789",
+      "corroborating_agents": [
+        "privilege_escalation"
+      ],
+      "corroborating_sites": [
+        "segment_endpoint"
+      ],
+      "decision": 1,
+      "event_id": "demo-user-1",
+      "priority": "corroborated",
+      "site_id": "segment_users",
+      "timestamp": "2026-11-22T10:02:00Z"
+    },
+    {
+      "agent": "privilege_escalation",
+      "correlation_token": "demo_entity_B_0123456789",
+      "corroborating_agents": [
+        "behavior_analyst"
+      ],
+      "corroborating_sites": [
+        "segment_users"
+      ],
+      "decision": 1,
+      "event_id": "demo-end-1",
+      "priority": "corroborated",
+      "site_id": "segment_endpoint",
+      "timestamp": "2026-11-22T10:04:00Z"
+    },
+    {
+      "agent": "file_integrity",
+      "correlation_token": "demo_entity_C_0123456789",
+      "corroborating_agents": [],
+      "corroborating_sites": [],
+      "decision": 1,
+      "event_id": "demo-file-1",
+      "priority": "original",
+      "site_id": "segment_files",
+      "timestamp": "2026-11-22T10:05:00Z"
+    }
+  ],
+  "checks": {
+    "all_original_alerts_preserved": true,
+    "authorized_route": true,
+    "five_single_specialist_sites": true,
+    "no_detection_decision_changed": true,
+    "no_raw_data_forwarded": true,
+    "raw_telemetry_field": true,
+    "same_site_route": true,
+    "sender_spoofing": true,
+    "unauthorized_destination": true
+  },
+  "collaboration_off": {
+    "corroborated_count": 0,
+    "positive_alert_count": 5
+  },
+  "collaboration_on": {
+    "corroborated_count": 4,
+    "positive_alert_count": 5,
+    "routed_context_count": 2
+  },
+  "deployment": {
+    "segment_endpoint": "privilege_escalation",
+    "segment_files": "file_integrity",
+    "segment_identity": "lateral_movement",
+    "segment_network": "traffic_monitor",
+    "segment_users": "behavior_analyst"
+  },
+  "evidence_class": "synthetic_software_flow",
+  "excluded_claims": [
+    "model_accuracy",
+    "F1",
+    "recall",
+    "verified_incident_alignment",
+    "real_network_delivery",
+    "real_sender_authentication",
+    "privacy_budget"
+  ],
+  "passed": true,
+  "routed_context": [
+    {
+      "correlation_token": "demo_entity_A_0123456789",
+      "destination_site_id": "segment_identity",
+      "recipient_agent": "lateral_movement",
+      "risk_band": "high",
+      "risk_score": null,
+      "signal_type": "network_anomaly",
+      "source_agent": "traffic_monitor",
+      "source_site_id": "segment_network",
+      "time_bucket": "2026-11-22T10:00:00Z",
+      "verified_ground_truth": false
+    },
+    {
+      "correlation_token": "demo_entity_B_0123456789",
+      "destination_site_id": "segment_endpoint",
+      "recipient_agent": "privilege_escalation",
+      "risk_band": "high",
+      "risk_score": null,
+      "signal_type": "behavior_anomaly",
+      "source_agent": "behavior_analyst",
+      "source_site_id": "segment_users",
+      "time_bucket": "2026-11-22T10:00:00Z",
+      "verified_ground_truth": false
+    }
+  ],
+  "sharing_policy": [
+    {
+      "destination_agent": "lateral_movement",
+      "destination_site": "segment_identity",
+      "source_agent": "traffic_monitor",
+      "source_site": "segment_network"
+    },
+    {
+      "destination_agent": "privilege_escalation",
+      "destination_site": "segment_endpoint",
+      "source_agent": "behavior_analyst",
+      "source_site": "segment_users"
+    }
+  ],
+  "test_kind": "five_segment_in_process_coordination_integration"
+}

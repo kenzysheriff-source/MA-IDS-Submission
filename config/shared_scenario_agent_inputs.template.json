@@ -1,0 +1,9 @@
+{
+  "agents": {
+    "traffic_monitor": null,
+    "behavior_analyst": null,
+    "privilege_escalation": null,
+    "file_integrity": null,
+    "lateral_movement": null
+  }
+}

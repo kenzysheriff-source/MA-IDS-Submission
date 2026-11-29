@@ -1,0 +1,46 @@
+{
+  "schema": "maids_exploratory_native_rl_paired_v1",
+  "agent": "lateral_movement",
+  "scientific_status": "EXPLORATORY_HISTORICAL_TEST_PREVIOUSLY_VIEWED",
+  "selection_report_sha256": "6e0814ed76bc2f0ad00255abef9b27817fc682734aaecedfbab52c399051f8c5",
+  "candidate_checkpoint": "<local-workspace>/MACS999_project/ma_ids_clean/results/maids_rl_improvement/remaining_agents_multiseed_01/lateral_movement/without_temporal/seed43/a3c_model.pt",
+  "candidate_checkpoint_sha256": "c1a0fa244b66199a5960119662373670bd4d6e158a3dab2f06c6f07ef8d9ce5f",
+  "original_test_export": {
+    "path": "<local-workspace>/MACS999_project/ma_ids_clean/results/maids_integrated/five_frozen_native_split_scores_v5_bced1f981ad6/raw_scores/lateral_movement/test.jsonl",
+    "sha256": "cf53a9e3dd2fce78fd61b7a21c0be0b89684836dc8f2a2ef342d9e73fd0aa2cc"
+  },
+  "event_count": 5000,
+  "baseline_threshold": 0.607461154460907,
+  "candidate_validation_threshold": 0.9099826812744141,
+  "paired_scores_sha256": "718c55e67096534b5e26ae6c5f81f820326b20764fceb2efeb2fd0d1839158af",
+  "metrics": {
+    "baseline": {
+      "tp": 38,
+      "fp": 0,
+      "tn": 0,
+      "fn": 10,
+      "recall": 0.7916666666666666,
+      "fpr": null,
+      "precision": null,
+      "f1": null,
+      "unlabeled_alert_fraction_not_fpr": 0.010702746365105008
+    },
+    "candidate": {
+      "tp": 38,
+      "fp": 0,
+      "tn": 0,
+      "fn": 10,
+      "recall": 0.7916666666666666,
+      "fpr": null,
+      "precision": null,
+      "f1": null,
+      "unlabeled_alert_fraction_not_fpr": 0.006058158319870759
+    }
+  },
+  "limitations": [
+    "Historical test outcomes were already viewed; not prospective confirmation",
+    "No cross-dataset event alignment or same-incident linkage",
+    "CERT/LANL unlabeled not verified benign; no FPR or precision for PU",
+    "Recovered UNSW/CERT original preprocessor may differ from training-time fitted encoder"
+  ]
+}

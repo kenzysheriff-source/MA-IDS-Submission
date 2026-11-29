@@ -1,0 +1,120 @@
+{
+  "source_commit": "391e5d17f2a49f557d74c57666547be51ca0d335",
+  "files": [
+    {
+      "path": "coordination/closure_002/README.md",
+      "source_path": "results/maids_integrated/closure_002/README.md",
+      "source_sha256": "c747f282e49992c829a0538b8d1c35a9f05d8103dedf7c3f45e8c8688216dcab",
+      "release_sha256": "c747f282e49992c829a0538b8d1c35a9f05d8103dedf7c3f45e8c8688216dcab",
+      "local_path_prefixes_redacted": false
+    },
+    {
+      "path": "coordination/closure_002/REPORTED_SUMMARY.json",
+      "source_path": "results/maids_integrated/closure_002/REPORTED_SUMMARY.json",
+      "source_sha256": "e3aa65cdbc3f31449994e09e6553e8e16c4e18b91aec1f5054ecbf8f89865ae9",
+      "release_sha256": "e3aa65cdbc3f31449994e09e6553e8e16c4e18b91aec1f5054ecbf8f89865ae9",
+      "local_path_prefixes_redacted": false
+    },
+    {
+      "path": "coordination/cross_site_demo.json",
+      "source_path": "results/cross_site_integration/cross_site_integration_report.json",
+      "source_sha256": "931a3c436180021f3f99607d485c88eb3f3e27257ac108179816602ca4528955",
+      "release_sha256": "931a3c436180021f3f99607d485c88eb3f3e27257ac108179816602ca4528955",
+      "local_path_prefixes_redacted": false
+    },
+    {
+      "path": "coordination/offline_hunting_report.json",
+      "source_path": "evaluation/threat_hunting_end_to_end_v1/FINAL_REPORT.json",
+      "source_sha256": "a5b9a379585f6a6d59fc7ccf0097c6cfc1381fb3fcf562a0cb8af687657eedcc",
+      "release_sha256": "a5b9a379585f6a6d59fc7ccf0097c6cfc1381fb3fcf562a0cb8af687657eedcc",
+      "local_path_prefixes_redacted": false
+    },
+    {
+      "path": "federation/unsw_centralized_dnn_report.json",
+      "source_path": "evaluation/closure_centralized_dnn_001/centralized_unsw_dnn/report.json",
+      "source_sha256": "a1e50e4ecba133f242d8835d4df851b2e8d71539d55e94aae2dc15b2a60ae756",
+      "release_sha256": "a1e50e4ecba133f242d8835d4df851b2e8d71539d55e94aae2dc15b2a60ae756",
+      "local_path_prefixes_redacted": false
+    },
+    {
+      "path": "federation/unsw_dp_sweep.json",
+      "source_path": "evidence/dp_sweep/sweep_results.json",
+      "source_sha256": "ddad397c543880d2f90a56e02f468517f064748cbe6caf0769c34f65dba22e83",
+      "release_sha256": "ddad397c543880d2f90a56e02f468517f064748cbe6caf0769c34f65dba22e83",
+      "local_path_prefixes_redacted": false
+    },
+    {
+      "path": "federation/robustness/report.json",
+      "source_path": "evaluation/closure_robustness_002/robustness_012/report.json",
+      "source_sha256": "261cfb23d5affb80d76208849c2c7d1576e35a28899defd42dada9e2b505d9c4",
+      "release_sha256": "261cfb23d5affb80d76208849c2c7d1576e35a28899defd42dada9e2b505d9c4",
+      "local_path_prefixes_redacted": false
+    },
+    {
+      "path": "federation/robustness/results.csv",
+      "source_path": "evaluation/closure_robustness_002/robustness_012/results.csv",
+      "source_sha256": "3b2c0b10f15c534c6176efe14b5e67d0b02a985233c846592af860e1da28a64f",
+      "release_sha256": "3b2c0b10f15c534c6176efe14b5e67d0b02a985233c846592af860e1da28a64f",
+      "local_path_prefixes_redacted": false
+    },
+    {
+      "path": "adaptation/ait_lds_counterfactual.json",
+      "source_path": "evidence/rq4/rq4_counterfactual.json",
+      "source_sha256": "be95d29a6ebe8dd576abd7582736692c71e8309857edd637f58ff8c521dd525c",
+      "release_sha256": "be95d29a6ebe8dd576abd7582736692c71e8309857edd637f58ff8c521dd525c",
+      "local_path_prefixes_redacted": false
+    },
+    {
+      "path": "specialists/paired_privilege_escalation.json",
+      "source_path": "evaluation/privilege_multiseed_01/paired_privilege_escalation/PAIRED_REPORT.json",
+      "source_sha256": "82b75fda5f175cd8241d1c200cd0622327279a44bbea93b2b8fa8f42fe1eaaef",
+      "release_sha256": "f2f747cf6f5fe36d2bbb269edb92b5478325b5e2c65973832743a94eadca438c",
+      "local_path_prefixes_redacted": true
+    },
+    {
+      "path": "specialists/paired_file_integrity.json",
+      "source_path": "evaluation/remaining_agents_multiseed_01/paired_file_integrity/PAIRED_REPORT.json",
+      "source_sha256": "7abb2191fc71eaf9af0e1b2bcbeef2b3602d64f9657ff8e7c0404ac6a5e850a5",
+      "release_sha256": "e69623582ee8bdf27570383423bf4d800c5ec8a75360a192abe8baf34930e873",
+      "local_path_prefixes_redacted": true
+    },
+    {
+      "path": "specialists/paired_lateral_full.json",
+      "source_path": "evaluation/remaining_agents_multiseed_01/paired_lateral_full/PAIRED_REPORT.json",
+      "source_sha256": "597f0f019114134eb9c38445fe57197d3f47daa9cb568ddcc1dae9b70af1068d",
+      "release_sha256": "1c7486b25fe79e6ef6ca3b9ba4afaa2ac6a811e99e03d067037c30bc4b833686",
+      "local_path_prefixes_redacted": true
+    },
+    {
+      "path": "specialists/paired_lateral_without_gat.json",
+      "source_path": "evaluation/remaining_agents_multiseed_01/paired_lateral_without_gat/PAIRED_REPORT.json",
+      "source_sha256": "ea9a32409ea8edf80916237a48e5d1bfc3294d5bdc11c1f3a019f987f2786258",
+      "release_sha256": "65628dd8d678a39effa551afc17438cbd09f6c97083915d79df43c0250a185d6",
+      "local_path_prefixes_redacted": true
+    },
+    {
+      "path": "specialists/paired_lateral_without_temporal.json",
+      "source_path": "evaluation/remaining_agents_multiseed_01/paired_lateral_without_temporal/PAIRED_REPORT.json",
+      "source_sha256": "41ceb227b055f574097619263818cbcf69665a95743afb890c7c4badebce5e46",
+      "release_sha256": "4676d84e1c3291c1fd501e394af33f31c0f4c85d9aae211ccddc0abbe21d7c32",
+      "local_path_prefixes_redacted": true
+    },
+    {
+      "path": "specialists/paired_traffic_monitor.json",
+      "source_path": "evaluation/traffic_multiseed_02/paired_traffic_monitor/PAIRED_REPORT.json",
+      "source_sha256": "aef1b5ce0c2a3c892168d31b673c35397480be50f106e2461912898290adb66a",
+      "release_sha256": "ec8d7c3e1453ddca0385fdd4b618750f5a86e6432188643cc38f06fcc7f35472",
+      "local_path_prefixes_redacted": true
+    },
+    {
+      "path": "adaptation/ait_lds_prequential_summary.json",
+      "source_path": "evidence/rq4/ait_new_dqn_prequential_six_runs_v1.json",
+      "source_sha256": "9272bcb733308d5a547b160723007a910b6c1d393142c24bf5e8ba1553038c49",
+      "release_sha256": "49de31e3f93d2fc4fde9ccd41c56ccf6873c0f039043859cbf64b38b8c03fd9b",
+      "local_path_prefixes_redacted": false,
+      "omitted_fields": [
+        "runs[].window_trace"
+      ]
+    }
+  ]
+}

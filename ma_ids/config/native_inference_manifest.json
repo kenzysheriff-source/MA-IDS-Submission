@@ -1,0 +1,29 @@
+
+{
+  "site_id": "sim_site_0",
+  "agents": {
+    "traffic_monitor": {
+      "checkpoint": "results/nsl_kdd/traffic_monitor/seed0/best_checkpoint.zip",
+      "observations": "data/integration/agent1_observations.npz",
+      "metadata": "data/integration/agent1_events.json"
+    },
+    "behavior_analyst": {
+      "input": "data/cert_multiscale_v1/multiscale_windows.csv",
+      "dataset_id": "cert_r4_2"
+    },
+    "privilege_escalation": {
+      "input_dir": "data/adfa_ld/attack_traces",
+      "metadata": "data/integration/agent3_trace_metadata.json",
+      "max_files": 100
+    },
+    "file_integrity": {
+      "input": "data/integration/file_events.jsonl",
+      "dataset_id": "file_telemetry"
+    },
+    "lateral_movement": {
+      "observations": "data/lanl_agent5_v1/a3c_observations.csv",
+      "dataset_id": "lanl_agent5_v1",
+      "split": "test"
+    }
+  }
+}

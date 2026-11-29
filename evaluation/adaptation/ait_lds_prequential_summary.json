@@ -1,0 +1,622 @@
+{
+  "schema": "maids_new_ait_sequential_delayed_label_adaptation_v1",
+  "status": "REAL_FROZEN_VS_ONLINE_FINE_TUNED_DQN_NOT_VERIFIED_DRIFT",
+  "run_count": 6,
+  "feedback_delay": 12,
+  "learning_rate": 0.0001,
+  "runs": [
+    {
+      "schema": "maids_ait_new_dqn_delayed_feedback_prequential_v1",
+      "label_delay_windows": 12,
+      "scored_windows": 1648,
+      "agent_available_scored_windows": 467,
+      "positive_scored_windows": 3,
+      "revealed_updates_before_last_prediction": 460,
+      "unrevealed_queue_at_end": 7,
+      "frozen": {
+        "tp": 1,
+        "fp": 4,
+        "fn": 2,
+        "tn": 460,
+        "precision": 0.2,
+        "recall": 0.3333333333333333,
+        "f1": 0.25,
+        "fpr": 0.008620689655172414
+      },
+      "adaptive": {
+        "tp": 3,
+        "fp": 369,
+        "fn": 0,
+        "tn": 95,
+        "precision": 0.008064516129032258,
+        "recall": 1,
+        "f1": 0.016,
+        "fpr": 0.7952586206896551
+      },
+      "adaptive_minus_frozen": {
+        "precision": -0.19193548387096776,
+        "recall": 0.6666666666666667,
+        "f1": -0.23399999999999999,
+        "fpr": 0.7866379310344828
+      },
+      "limitations": [
+        "Delayed label oracle simulation, not real-time verified analyst rewards.",
+        "Terminal one-step TD update on a pretrained DQN Q network, not the original long-horizon training objective.",
+        "No independent real drift onset is known; this is online adaptation not established concept-drift recovery.",
+        "Source and test host were previously investigated; results remain exploratory.",
+        "Threshold fixed on original validation negatives, not adapted to the test labels."
+      ],
+      "first_half": {
+        "windows": 235,
+        "positives": 0,
+        "frozen": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "tn": 233,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0.00851063829787234
+        },
+        "adaptive": {
+          "tp": 0,
+          "fp": 140,
+          "fn": 0,
+          "tn": 95,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0.5957446808510638
+        }
+      },
+      "second_half": {
+        "windows": 232,
+        "positives": 3,
+        "frozen": {
+          "tp": 1,
+          "fp": 2,
+          "fn": 2,
+          "tn": 227,
+          "precision": 0.3333333333333333,
+          "recall": 0.3333333333333333,
+          "f1": 0.3333333333333333,
+          "fpr": 0.008733624454148471
+        },
+        "adaptive": {
+          "tp": 3,
+          "fp": 229,
+          "fn": 0,
+          "tn": 0,
+          "precision": 0.01293103448275862,
+          "recall": 1,
+          "f1": 0.02553191489361702,
+          "fpr": 1
+        }
+      },
+      "label_column": "timing",
+      "seed": 42,
+      "agent": "auth_access",
+      "original_model_checkpoint_sha256": "17f8273aa28ee16808289497655b0f0bd91d79ec51465d5f93b6b2973bdc5c1f",
+      "original_result_sha256": "0bcf4f7a326e04df9ca968bf3fd67473d028535ac01b8a07786b783f4c393f8b",
+      "frozen_score_file_sha256": "fc0f1c7e118d155f8074d5fda199c2fd89fa75756bc469d12363b5905e4ac5d6",
+      "label_feedback_source": "simulated delayed original AIT-LDS heldout annotation oracle",
+      "frozen_validation_fpr_threshold": 0.991578947368421,
+      "original_validation_negative_reference_count": 475,
+      "original_training_steps": 12000,
+      "model_update": "one-step terminal TD reward only after delayed revealed label"
+    },
+    {
+      "schema": "maids_ait_new_dqn_delayed_feedback_prequential_v1",
+      "label_delay_windows": 12,
+      "scored_windows": 1648,
+      "agent_available_scored_windows": 1549,
+      "positive_scored_windows": 5,
+      "revealed_updates_before_last_prediction": 1548,
+      "unrevealed_queue_at_end": 1,
+      "frozen": {
+        "tp": 2,
+        "fp": 12,
+        "fn": 3,
+        "tn": 1532,
+        "precision": 0.14285714285714285,
+        "recall": 0.4,
+        "f1": 0.21052631578947367,
+        "fpr": 0.007772020725388601
+      },
+      "adaptive": {
+        "tp": 5,
+        "fp": 1444,
+        "fn": 0,
+        "tn": 100,
+        "precision": 0.003450655624568668,
+        "recall": 1,
+        "f1": 0.0068775790921595595,
+        "fpr": 0.9352331606217616
+      },
+      "adaptive_minus_frozen": {
+        "precision": -0.13940648723257418,
+        "recall": 0.6,
+        "f1": -0.20364873669731412,
+        "fpr": 0.927461139896373
+      },
+      "limitations": [
+        "Delayed label oracle simulation, not real-time verified analyst rewards.",
+        "Terminal one-step TD update on a pretrained DQN Q network, not the original long-horizon training objective.",
+        "No independent real drift onset is known; this is online adaptation not established concept-drift recovery.",
+        "Source and test host were previously investigated; results remain exploratory.",
+        "Threshold fixed on original validation negatives, not adapted to the test labels."
+      ],
+      "first_half": {
+        "windows": 775,
+        "positives": 0,
+        "frozen": {
+          "tp": 0,
+          "fp": 9,
+          "fn": 0,
+          "tn": 766,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0.011612903225806452
+        },
+        "adaptive": {
+          "tp": 0,
+          "fp": 675,
+          "fn": 0,
+          "tn": 100,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0.8709677419354839
+        }
+      },
+      "second_half": {
+        "windows": 774,
+        "positives": 5,
+        "frozen": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 3,
+          "tn": 766,
+          "precision": 0.4,
+          "recall": 0.4,
+          "f1": 0.4,
+          "fpr": 0.0039011703511053317
+        },
+        "adaptive": {
+          "tp": 5,
+          "fp": 769,
+          "fn": 0,
+          "tn": 0,
+          "precision": 0.006459948320413436,
+          "recall": 1,
+          "f1": 0.012836970474967908,
+          "fpr": 1
+        }
+      },
+      "label_column": "timing",
+      "seed": 43,
+      "agent": "http_activity",
+      "original_model_checkpoint_sha256": "7cee09bdcb68bcc85834e5a6953f8f799ae8535bfdef1be9e6783f2ac46e5d70",
+      "original_result_sha256": "af110a8ae8e67eb9068290188d8dcc2365935b42982ac2544c581835f4ff8d14",
+      "frozen_score_file_sha256": "804f48c434022b4b2c21b4b0c9000a65fd0c14c4fb249a22509d1eaa910222df",
+      "label_feedback_source": "simulated delayed original AIT-LDS heldout annotation oracle",
+      "frozen_validation_fpr_threshold": 0.9938817131203264,
+      "original_validation_negative_reference_count": 1471,
+      "original_training_steps": 12000,
+      "model_update": "one-step terminal TD reward only after delayed revealed label"
+    },
+    {
+      "schema": "maids_ait_new_dqn_delayed_feedback_prequential_v1",
+      "label_delay_windows": 12,
+      "scored_windows": 1648,
+      "agent_available_scored_windows": 467,
+      "positive_scored_windows": 3,
+      "revealed_updates_before_last_prediction": 460,
+      "unrevealed_queue_at_end": 7,
+      "frozen": {
+        "tp": 1,
+        "fp": 4,
+        "fn": 2,
+        "tn": 460,
+        "precision": 0.2,
+        "recall": 0.3333333333333333,
+        "f1": 0.25,
+        "fpr": 0.008620689655172414
+      },
+      "adaptive": {
+        "tp": 3,
+        "fp": 419,
+        "fn": 0,
+        "tn": 45,
+        "precision": 0.0071090047393364926,
+        "recall": 1,
+        "f1": 0.01411764705882353,
+        "fpr": 0.9030172413793104
+      },
+      "adaptive_minus_frozen": {
+        "precision": -0.19289099526066353,
+        "recall": 0.6666666666666667,
+        "f1": -0.23588235294117646,
+        "fpr": 0.894396551724138
+      },
+      "limitations": [
+        "Delayed label oracle simulation, not real-time verified analyst rewards.",
+        "Terminal one-step TD update on a pretrained DQN Q network, not the original long-horizon training objective.",
+        "No independent real drift onset is known; this is online adaptation not established concept-drift recovery.",
+        "Source and test host were previously investigated; results remain exploratory.",
+        "Threshold fixed on original validation negatives, not adapted to the test labels."
+      ],
+      "first_half": {
+        "windows": 235,
+        "positives": 0,
+        "frozen": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "tn": 233,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0.00851063829787234
+        },
+        "adaptive": {
+          "tp": 0,
+          "fp": 190,
+          "fn": 0,
+          "tn": 45,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0.8085106382978723
+        }
+      },
+      "second_half": {
+        "windows": 232,
+        "positives": 3,
+        "frozen": {
+          "tp": 1,
+          "fp": 2,
+          "fn": 2,
+          "tn": 227,
+          "precision": 0.3333333333333333,
+          "recall": 0.3333333333333333,
+          "f1": 0.3333333333333333,
+          "fpr": 0.008733624454148471
+        },
+        "adaptive": {
+          "tp": 3,
+          "fp": 229,
+          "fn": 0,
+          "tn": 0,
+          "precision": 0.01293103448275862,
+          "recall": 1,
+          "f1": 0.02553191489361702,
+          "fpr": 1
+        }
+      },
+      "label_column": "timing",
+      "seed": 44,
+      "agent": "auth_privilege",
+      "original_model_checkpoint_sha256": "827fc4f083c16a03d44fee11ea91be8a217887d498e1157e7a4547890aa90587",
+      "original_result_sha256": "e9664f219bd51e0b3bf5544d012e8402a610da2429e2d5143eefa395b7ef54c3",
+      "frozen_score_file_sha256": "f4d4967462d3d9b144d89d85b14d496cb2bec1b5caae8d848d10ac99044483b4",
+      "label_feedback_source": "simulated delayed original AIT-LDS heldout annotation oracle",
+      "frozen_validation_fpr_threshold": 0.9936842105263158,
+      "original_validation_negative_reference_count": 475,
+      "original_training_steps": 12000,
+      "model_update": "one-step terminal TD reward only after delayed revealed label"
+    },
+    {
+      "schema": "maids_ait_new_dqn_delayed_feedback_prequential_v1",
+      "label_delay_windows": 12,
+      "scored_windows": 1648,
+      "agent_available_scored_windows": 467,
+      "positive_scored_windows": 2,
+      "revealed_updates_before_last_prediction": 460,
+      "unrevealed_queue_at_end": 7,
+      "frozen": {
+        "tp": 1,
+        "fp": 4,
+        "fn": 1,
+        "tn": 461,
+        "precision": 0.2,
+        "recall": 0.5,
+        "f1": 0.2857142857142857,
+        "fpr": 0.008602150537634409
+      },
+      "adaptive": {
+        "tp": 2,
+        "fp": 370,
+        "fn": 0,
+        "tn": 95,
+        "precision": 0.005376344086021506,
+        "recall": 1,
+        "f1": 0.0106951871657754,
+        "fpr": 0.7956989247311828
+      },
+      "adaptive_minus_frozen": {
+        "precision": -0.1946236559139785,
+        "recall": 0.5,
+        "f1": -0.2750190985485103,
+        "fpr": 0.7870967741935484
+      },
+      "limitations": [
+        "Delayed label oracle simulation, not real-time verified analyst rewards.",
+        "Terminal one-step TD update on a pretrained DQN Q network, not the original long-horizon training objective.",
+        "No independent real drift onset is known; this is online adaptation not established concept-drift recovery.",
+        "Source and test host were previously investigated; results remain exploratory.",
+        "Threshold fixed on original validation negatives, not adapted to the test labels."
+      ],
+      "first_half": {
+        "windows": 235,
+        "positives": 0,
+        "frozen": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "tn": 233,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0.00851063829787234
+        },
+        "adaptive": {
+          "tp": 0,
+          "fp": 140,
+          "fn": 0,
+          "tn": 95,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0.5957446808510638
+        }
+      },
+      "second_half": {
+        "windows": 232,
+        "positives": 2,
+        "frozen": {
+          "tp": 1,
+          "fp": 2,
+          "fn": 1,
+          "tn": 228,
+          "precision": 0.3333333333333333,
+          "recall": 0.5,
+          "f1": 0.4,
+          "fpr": 0.008695652173913044
+        },
+        "adaptive": {
+          "tp": 2,
+          "fp": 230,
+          "fn": 0,
+          "tn": 0,
+          "precision": 0.008620689655172414,
+          "recall": 1,
+          "f1": 0.017094017094017096,
+          "fpr": 1
+        }
+      },
+      "label_column": "similarity",
+      "seed": 42,
+      "agent": "auth_access",
+      "original_model_checkpoint_sha256": "8f94eef762e7df18ad8037da9f5de74a8b6d840d0c4197a03a06562a06135ff6",
+      "original_result_sha256": "8a61b95f968847642ca3ea62005d596dc6c50a7248b8f3fa0a78f939423adb11",
+      "frozen_score_file_sha256": "6750fba3985b71e3d69a36608729997faf9e28a6eadb7638f1b8980dc584d5f9",
+      "label_feedback_source": "simulated delayed original AIT-LDS heldout annotation oracle",
+      "frozen_validation_fpr_threshold": 0.991578947368421,
+      "original_validation_negative_reference_count": 475,
+      "original_training_steps": 12000,
+      "model_update": "one-step terminal TD reward only after delayed revealed label"
+    },
+    {
+      "schema": "maids_ait_new_dqn_delayed_feedback_prequential_v1",
+      "label_delay_windows": 12,
+      "scored_windows": 1648,
+      "agent_available_scored_windows": 1549,
+      "positive_scored_windows": 3,
+      "revealed_updates_before_last_prediction": 1548,
+      "unrevealed_queue_at_end": 1,
+      "frozen": {
+        "tp": 2,
+        "fp": 12,
+        "fn": 1,
+        "tn": 1534,
+        "precision": 0.14285714285714285,
+        "recall": 0.6666666666666666,
+        "f1": 0.23529411764705882,
+        "fpr": 0.007761966364812419
+      },
+      "adaptive": {
+        "tp": 3,
+        "fp": 1447,
+        "fn": 0,
+        "tn": 99,
+        "precision": 0.0020689655172413794,
+        "recall": 1,
+        "f1": 0.0041293874741913286,
+        "fpr": 0.9359637774902976
+      },
+      "adaptive_minus_frozen": {
+        "precision": -0.14078817733990148,
+        "recall": 0.33333333333333337,
+        "f1": -0.23116473017286748,
+        "fpr": 0.9282018111254852
+      },
+      "limitations": [
+        "Delayed label oracle simulation, not real-time verified analyst rewards.",
+        "Terminal one-step TD update on a pretrained DQN Q network, not the original long-horizon training objective.",
+        "No independent real drift onset is known; this is online adaptation not established concept-drift recovery.",
+        "Source and test host were previously investigated; results remain exploratory.",
+        "Threshold fixed on original validation negatives, not adapted to the test labels."
+      ],
+      "first_half": {
+        "windows": 775,
+        "positives": 0,
+        "frozen": {
+          "tp": 0,
+          "fp": 9,
+          "fn": 0,
+          "tn": 766,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0.011612903225806452
+        },
+        "adaptive": {
+          "tp": 0,
+          "fp": 676,
+          "fn": 0,
+          "tn": 99,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0.8722580645161291
+        }
+      },
+      "second_half": {
+        "windows": 774,
+        "positives": 3,
+        "frozen": {
+          "tp": 2,
+          "fp": 3,
+          "fn": 1,
+          "tn": 768,
+          "precision": 0.4,
+          "recall": 0.6666666666666666,
+          "f1": 0.5,
+          "fpr": 0.0038910505836575876
+        },
+        "adaptive": {
+          "tp": 3,
+          "fp": 771,
+          "fn": 0,
+          "tn": 0,
+          "precision": 0.003875968992248062,
+          "recall": 1,
+          "f1": 0.007722007722007722,
+          "fpr": 1
+        }
+      },
+      "label_column": "similarity",
+      "seed": 43,
+      "agent": "http_activity",
+      "original_model_checkpoint_sha256": "6ee496b20e6af4537fc41bd302f561f2100ab866ad485e0b526ebba8af3bc467",
+      "original_result_sha256": "b1e10f252bba297b44cbb03fbadccf6ec98ae142b0b0274e51428c714fe39faf",
+      "frozen_score_file_sha256": "83163010b0959eb6de5fefb3a8a77e0fb16583efca2edc78d77f1fae0ae19dc7",
+      "label_feedback_source": "simulated delayed original AIT-LDS heldout annotation oracle",
+      "frozen_validation_fpr_threshold": 0.9938900203665988,
+      "original_validation_negative_reference_count": 1473,
+      "original_training_steps": 12000,
+      "model_update": "one-step terminal TD reward only after delayed revealed label"
+    },
+    {
+      "schema": "maids_ait_new_dqn_delayed_feedback_prequential_v1",
+      "label_delay_windows": 12,
+      "scored_windows": 1648,
+      "agent_available_scored_windows": 467,
+      "positive_scored_windows": 2,
+      "revealed_updates_before_last_prediction": 460,
+      "unrevealed_queue_at_end": 7,
+      "frozen": {
+        "tp": 1,
+        "fp": 4,
+        "fn": 1,
+        "tn": 461,
+        "precision": 0.2,
+        "recall": 0.5,
+        "f1": 0.2857142857142857,
+        "fpr": 0.008602150537634409
+      },
+      "adaptive": {
+        "tp": 2,
+        "fp": 420,
+        "fn": 0,
+        "tn": 45,
+        "precision": 0.004739336492890996,
+        "recall": 1,
+        "f1": 0.009433962264150943,
+        "fpr": 0.9032258064516129
+      },
+      "adaptive_minus_frozen": {
+        "precision": -0.19526066350710902,
+        "recall": 0.5,
+        "f1": -0.27628032345013476,
+        "fpr": 0.8946236559139785
+      },
+      "limitations": [
+        "Delayed label oracle simulation, not real-time verified analyst rewards.",
+        "Terminal one-step TD update on a pretrained DQN Q network, not the original long-horizon training objective.",
+        "No independent real drift onset is known; this is online adaptation not established concept-drift recovery.",
+        "Source and test host were previously investigated; results remain exploratory.",
+        "Threshold fixed on original validation negatives, not adapted to the test labels."
+      ],
+      "first_half": {
+        "windows": 235,
+        "positives": 0,
+        "frozen": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "tn": 233,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0.00851063829787234
+        },
+        "adaptive": {
+          "tp": 0,
+          "fp": 190,
+          "fn": 0,
+          "tn": 45,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "fpr": 0.8085106382978723
+        }
+      },
+      "second_half": {
+        "windows": 232,
+        "positives": 2,
+        "frozen": {
+          "tp": 1,
+          "fp": 2,
+          "fn": 1,
+          "tn": 228,
+          "precision": 0.3333333333333333,
+          "recall": 0.5,
+          "f1": 0.4,
+          "fpr": 0.008695652173913044
+        },
+        "adaptive": {
+          "tp": 2,
+          "fp": 230,
+          "fn": 0,
+          "tn": 0,
+          "precision": 0.008620689655172414,
+          "recall": 1,
+          "f1": 0.017094017094017096,
+          "fpr": 1
+        }
+      },
+      "label_column": "similarity",
+      "seed": 44,
+      "agent": "auth_privilege",
+      "original_model_checkpoint_sha256": "d4ffb19aa47868b0532374b8fbf6cf2913c53f3a89fb47d9aa46abc38f30c17f",
+      "original_result_sha256": "a1a10db764a7c17fefb5de2e72aa36558e4fbd63d539925df8a01872423d75e3",
+      "frozen_score_file_sha256": "5a923b95127f8b7f8dcf9ae7ee41d5454da6c62251557a1635c586cd41e7f37e",
+      "label_feedback_source": "simulated delayed original AIT-LDS heldout annotation oracle",
+      "frozen_validation_fpr_threshold": 0.9936842105263158,
+      "original_validation_negative_reference_count": 475,
+      "original_training_steps": 12000,
+      "model_update": "one-step terminal TD reward only after delayed revealed label"
+    }
+  ],
+  "research_question": "RQ4 continuous RL learning: exploratory adaptation",
+  "unestablished": [
+    "Observed natural drift boundary",
+    "Unseen evolving attacker conditions",
+    "Guaranteed improvement",
+    "Live incident feedback"
+  ]
+}

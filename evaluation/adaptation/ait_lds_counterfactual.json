@@ -1,0 +1,274 @@
+{
+  "schema": "maids_ait_greedy_counterfactual_inventory_v1",
+  "primary_reports": [
+    {
+      "schema": "maids_ait_saved_qmargin_counterfactual_v1",
+      "original_report_path": "results/maids_integrated/ait_new_dqn_prequential_six_runs_v1.json",
+      "original_report_sha256": "9272bcb733308d5a547b160723007a910b6c1d393142c24bf5e8ba1553038c49",
+      "protocol": "Re-evaluation of the existing heldout test predictions; no re-training or new holdout",
+      "hypothesis": "Anchoring alarm to positive raw Q margin removes contradictory alerts",
+      "runs": [
+        {
+          "label_column": "timing",
+          "agent": "auth_access",
+          "seed": 42,
+          "windows": 467,
+          "threshold": 0.991578947368421,
+          "frozen": {
+            "tp": 1,
+            "fp": 4,
+            "tn": 460,
+            "fn": 2,
+            "precision": 0.2,
+            "recall": 0.3333333333333333,
+            "f1": 0.25,
+            "fpr": 0.008620689655172414
+          },
+          "adapted": {
+            "tp": 3,
+            "fp": 369,
+            "tn": 95,
+            "fn": 0,
+            "precision": 0.008064516129032258,
+            "recall": 1.0,
+            "f1": 0.016,
+            "fpr": 0.7952586206896551
+          },
+          "anchored": {
+            "tp": 1,
+            "fp": 19,
+            "tn": 445,
+            "fn": 2,
+            "precision": 0.05,
+            "recall": 0.3333333333333333,
+            "f1": 0.08695652173913043,
+            "fpr": 0.040948275862068964
+          },
+          "false_positives_removed": 350,
+          "true_positives_removed": 2,
+          "f1_anchored_minus_adapted": 0.07095652173913043,
+          "fpr_anchored_minus_adapted": -0.7543103448275862
+        },
+        {
+          "label_column": "timing",
+          "agent": "http_activity",
+          "seed": 43,
+          "windows": 1549,
+          "threshold": 0.9938817131203264,
+          "frozen": {
+            "tp": 2,
+            "fp": 12,
+            "tn": 1532,
+            "fn": 3,
+            "precision": 0.14285714285714285,
+            "recall": 0.4,
+            "f1": 0.21052631578947367,
+            "fpr": 0.007772020725388601
+          },
+          "adapted": {
+            "tp": 5,
+            "fp": 1444,
+            "tn": 100,
+            "fn": 0,
+            "precision": 0.003450655624568668,
+            "recall": 1.0,
+            "f1": 0.0068775790921595595,
+            "fpr": 0.9352331606217616
+          },
+          "anchored": {
+            "tp": 5,
+            "fp": 604,
+            "tn": 940,
+            "fn": 0,
+            "precision": 0.008210180623973728,
+            "recall": 1.0,
+            "f1": 0.016286644951140065,
+            "fpr": 0.3911917098445596
+          },
+          "false_positives_removed": 840,
+          "true_positives_removed": 0,
+          "f1_anchored_minus_adapted": 0.009409065858980506,
+          "fpr_anchored_minus_adapted": -0.544041450777202
+        },
+        {
+          "label_column": "timing",
+          "agent": "auth_privilege",
+          "seed": 44,
+          "windows": 467,
+          "threshold": 0.9936842105263158,
+          "frozen": {
+            "tp": 1,
+            "fp": 4,
+            "tn": 460,
+            "fn": 2,
+            "precision": 0.2,
+            "recall": 0.3333333333333333,
+            "f1": 0.25,
+            "fpr": 0.008620689655172414
+          },
+          "adapted": {
+            "tp": 3,
+            "fp": 419,
+            "tn": 45,
+            "fn": 0,
+            "precision": 0.0071090047393364926,
+            "recall": 1.0,
+            "f1": 0.01411764705882353,
+            "fpr": 0.9030172413793104
+          },
+          "anchored": {
+            "tp": 1,
+            "fp": 40,
+            "tn": 424,
+            "fn": 2,
+            "precision": 0.024390243902439025,
+            "recall": 0.3333333333333333,
+            "f1": 0.045454545454545456,
+            "fpr": 0.08620689655172414
+          },
+          "false_positives_removed": 379,
+          "true_positives_removed": 2,
+          "f1_anchored_minus_adapted": 0.03133689839572193,
+          "fpr_anchored_minus_adapted": -0.8168103448275863
+        },
+        {
+          "label_column": "similarity",
+          "agent": "auth_access",
+          "seed": 42,
+          "windows": 467,
+          "threshold": 0.991578947368421,
+          "frozen": {
+            "tp": 1,
+            "fp": 4,
+            "tn": 461,
+            "fn": 1,
+            "precision": 0.2,
+            "recall": 0.5,
+            "f1": 0.2857142857142857,
+            "fpr": 0.008602150537634409
+          },
+          "adapted": {
+            "tp": 2,
+            "fp": 370,
+            "tn": 95,
+            "fn": 0,
+            "precision": 0.005376344086021506,
+            "recall": 1.0,
+            "f1": 0.0106951871657754,
+            "fpr": 0.7956989247311828
+          },
+          "anchored": {
+            "tp": 1,
+            "fp": 19,
+            "tn": 446,
+            "fn": 1,
+            "precision": 0.05,
+            "recall": 0.5,
+            "f1": 0.09090909090909091,
+            "fpr": 0.04086021505376344
+          },
+          "false_positives_removed": 351,
+          "true_positives_removed": 1,
+          "f1_anchored_minus_adapted": 0.08021390374331551,
+          "fpr_anchored_minus_adapted": -0.7548387096774193
+        },
+        {
+          "label_column": "similarity",
+          "agent": "http_activity",
+          "seed": 43,
+          "windows": 1549,
+          "threshold": 0.9938900203665988,
+          "frozen": {
+            "tp": 2,
+            "fp": 12,
+            "tn": 1534,
+            "fn": 1,
+            "precision": 0.14285714285714285,
+            "recall": 0.6666666666666666,
+            "f1": 0.23529411764705882,
+            "fpr": 0.007761966364812419
+          },
+          "adapted": {
+            "tp": 3,
+            "fp": 1447,
+            "tn": 99,
+            "fn": 0,
+            "precision": 0.0020689655172413794,
+            "recall": 1.0,
+            "f1": 0.0041293874741913286,
+            "fpr": 0.9359637774902976
+          },
+          "anchored": {
+            "tp": 3,
+            "fp": 631,
+            "tn": 915,
+            "fn": 0,
+            "precision": 0.00473186119873817,
+            "recall": 1.0,
+            "f1": 0.009419152276295133,
+            "fpr": 0.40815006468305304
+          },
+          "false_positives_removed": 816,
+          "true_positives_removed": 0,
+          "f1_anchored_minus_adapted": 0.005289764802103804,
+          "fpr_anchored_minus_adapted": -0.5278137128072445
+        },
+        {
+          "label_column": "similarity",
+          "agent": "auth_privilege",
+          "seed": 44,
+          "windows": 467,
+          "threshold": 0.9936842105263158,
+          "frozen": {
+            "tp": 1,
+            "fp": 4,
+            "tn": 461,
+            "fn": 1,
+            "precision": 0.2,
+            "recall": 0.5,
+            "f1": 0.2857142857142857,
+            "fpr": 0.008602150537634409
+          },
+          "adapted": {
+            "tp": 2,
+            "fp": 420,
+            "tn": 45,
+            "fn": 0,
+            "precision": 0.004739336492890996,
+            "recall": 1.0,
+            "f1": 0.009433962264150943,
+            "fpr": 0.9032258064516129
+          },
+          "anchored": {
+            "tp": 1,
+            "fp": 40,
+            "tn": 425,
+            "fn": 1,
+            "precision": 0.024390243902439025,
+            "recall": 0.5,
+            "f1": 0.046511627906976744,
+            "fpr": 0.08602150537634409
+          },
+          "false_positives_removed": 380,
+          "true_positives_removed": 1,
+          "f1_anchored_minus_adapted": 0.0370776656428258,
+          "fpr_anchored_minus_adapted": -0.8172043010752688
+        }
+      ],
+      "totals": {
+        "runs": 6,
+        "false_positives_removed": 3116,
+        "true_positives_removed": 6,
+        "f1_better": 6,
+        "f1_worse": 0
+      },
+      "limitations": [
+        "This decision rule was examined after original test evaluation: exploratory post-hoc analysis, not independent heldout proof.",
+        "No genuine new SOC labels or concept drift trigger established.",
+        "Greedy margin anchoring may remove true-positive detections, which are explicitly counted.",
+        "Per-window observations are temporally dependent; no inferential p-value or independence claim."
+      ]
+    }
+  ],
+  "interpretation": "Exploratory tested decision-rule counterfactual; no causal intervention or confirmatory heldout claim"
+}

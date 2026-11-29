@@ -1,0 +1,207 @@
+{
+  "schema": "maids_threat_hunt_frozen_synthetic_scores_v1",
+  "status": "EXECUTED_CAUSAL_RETROSPECTIVE_HUNT_NOT_NATIVE_INFERENCE",
+  "scope": "temporal-only retrospective evidence retrieval",
+  "inputs_sha256": {
+    "audit.json": "bb9889d7034a42e0cc16af2095c52dd59ee034ac8635f88738d1192075d7da72",
+    "predictions.csv": "54aa1ef68080f1c63e82c32915d8811442262c6589ee0a7f4e1eb3c335ab0422"
+  },
+  "design": {
+    "lookback_sample_steps": 10,
+    "per_hunt_budget": 3,
+    "entity_column": null,
+    "trigger": "any calibrated independent specialist ALERT",
+    "recency_baseline": "K most recent historical nonalert events",
+    "specialist_hunt": "K historical nonalert events ranked by max(score - role calibration threshold)",
+    "candidate_scope": "prior samples only; shared entity if configured",
+    "labels_in_runtime": false,
+    "ground_truth": "reserved exclusively for retrospective evaluator"
+  },
+  "results": {
+    "events": 5500,
+    "seeds": 5,
+    "agent_invocations": {
+      "traffic_monitor": 5500,
+      "behavior_analyst": 5500,
+      "file_integrity": 5500,
+      "privilege_escalation": 5500,
+      "lateral_movement": 5500
+    },
+    "total_hunt_queries": 704,
+    "historical_candidate_rows_examined": 5825,
+    "original_independent_alerts": 704,
+    "hunting_on_alerts_preserved": 704,
+    "alerts_not_suppressed": true,
+    "methods": {
+      "recency": {
+        "unique_evidence_events": 1219,
+        "unique_attack_labeled_evidence_events": 315,
+        "unique_benign_evidence_events": 904,
+        "unique_evidence_attack_precision": 0.258408531583265,
+        "retrieved_items_including_duplicates": 2112,
+        "posthoc_same_synthetic_incident_distinct_stage_events": 293,
+        "note": "Same-incident linkage is an EVALUATION label, never an input; not real-source attack-chain validation",
+        "eligible_prior_nonalert_attack_events": 415,
+        "discovered_prior_nonalert_attack_events": 315,
+        "discovery_recall_over_queried_eligible_attack_events": 0.7590361445783133,
+        "additional_detection_alerts_created": 0,
+        "preserved_original_alerts": 704
+      },
+      "specialist": {
+        "unique_evidence_events": 1089,
+        "unique_attack_labeled_evidence_events": 216,
+        "unique_benign_evidence_events": 873,
+        "unique_evidence_attack_precision": 0.19834710743801653,
+        "retrieved_items_including_duplicates": 2112,
+        "posthoc_same_synthetic_incident_distinct_stage_events": 137,
+        "note": "Same-incident linkage is an EVALUATION label, never an input; not real-source attack-chain validation",
+        "eligible_prior_nonalert_attack_events": 415,
+        "discovered_prior_nonalert_attack_events": 216,
+        "discovery_recall_over_queried_eligible_attack_events": 0.5204819277108433,
+        "additional_detection_alerts_created": 0,
+        "preserved_original_alerts": 704
+      }
+    },
+    "incident_reconstruction_proxy": {
+      "recency": {
+        "synthetic_incidents": 195,
+        "incidents_with_posthoc_same_incident_multistage_evidence": 156,
+        "fraction_of_all_synthetic_incidents": 0.8
+      },
+      "specialist": {
+        "synthetic_incidents": 195,
+        "incidents_with_posthoc_same_incident_multistage_evidence": 110,
+        "fraction_of_all_synthetic_incidents": 0.5641025641025641
+      }
+    },
+    "per_seed": [
+      {
+        "seed": 0,
+        "events": 1100,
+        "triggers": 162,
+        "recency": {
+          "unique_evidence_events": 257,
+          "unique_attack_labeled_evidence_events": 70,
+          "unique_benign_evidence_events": 187,
+          "unique_evidence_attack_precision": 0.2723735408560311,
+          "retrieved_items_including_duplicates": 486,
+          "posthoc_same_synthetic_incident_distinct_stage_events": 67,
+          "note": "Same-incident linkage is an EVALUATION label, never an input; not real-source attack-chain validation"
+        },
+        "specialist": {
+          "unique_evidence_events": 236,
+          "unique_attack_labeled_evidence_events": 39,
+          "unique_benign_evidence_events": 197,
+          "unique_evidence_attack_precision": 0.1652542372881356,
+          "retrieved_items_including_duplicates": 486,
+          "posthoc_same_synthetic_incident_distinct_stage_events": 27,
+          "note": "Same-incident linkage is an EVALUATION label, never an input; not real-source attack-chain validation"
+        }
+      },
+      {
+        "seed": 1,
+        "events": 1100,
+        "triggers": 174,
+        "recency": {
+          "unique_evidence_events": 288,
+          "unique_attack_labeled_evidence_events": 67,
+          "unique_benign_evidence_events": 221,
+          "unique_evidence_attack_precision": 0.2326388888888889,
+          "retrieved_items_including_duplicates": 522,
+          "posthoc_same_synthetic_incident_distinct_stage_events": 63,
+          "note": "Same-incident linkage is an EVALUATION label, never an input; not real-source attack-chain validation"
+        },
+        "specialist": {
+          "unique_evidence_events": 256,
+          "unique_attack_labeled_evidence_events": 48,
+          "unique_benign_evidence_events": 208,
+          "unique_evidence_attack_precision": 0.1875,
+          "retrieved_items_including_duplicates": 522,
+          "posthoc_same_synthetic_incident_distinct_stage_events": 25,
+          "note": "Same-incident linkage is an EVALUATION label, never an input; not real-source attack-chain validation"
+        }
+      },
+      {
+        "seed": 2,
+        "events": 1100,
+        "triggers": 111,
+        "recency": {
+          "unique_evidence_events": 207,
+          "unique_attack_labeled_evidence_events": 52,
+          "unique_benign_evidence_events": 155,
+          "unique_evidence_attack_precision": 0.25120772946859904,
+          "retrieved_items_including_duplicates": 333,
+          "posthoc_same_synthetic_incident_distinct_stage_events": 47,
+          "note": "Same-incident linkage is an EVALUATION label, never an input; not real-source attack-chain validation"
+        },
+        "specialist": {
+          "unique_evidence_events": 193,
+          "unique_attack_labeled_evidence_events": 46,
+          "unique_benign_evidence_events": 147,
+          "unique_evidence_attack_precision": 0.23834196891191708,
+          "retrieved_items_including_duplicates": 333,
+          "posthoc_same_synthetic_incident_distinct_stage_events": 31,
+          "note": "Same-incident linkage is an EVALUATION label, never an input; not real-source attack-chain validation"
+        }
+      },
+      {
+        "seed": 3,
+        "events": 1100,
+        "triggers": 97,
+        "recency": {
+          "unique_evidence_events": 190,
+          "unique_attack_labeled_evidence_events": 54,
+          "unique_benign_evidence_events": 136,
+          "unique_evidence_attack_precision": 0.28421052631578947,
+          "retrieved_items_including_duplicates": 291,
+          "posthoc_same_synthetic_incident_distinct_stage_events": 53,
+          "note": "Same-incident linkage is an EVALUATION label, never an input; not real-source attack-chain validation"
+        },
+        "specialist": {
+          "unique_evidence_events": 169,
+          "unique_attack_labeled_evidence_events": 37,
+          "unique_benign_evidence_events": 132,
+          "unique_evidence_attack_precision": 0.21893491124260356,
+          "retrieved_items_including_duplicates": 291,
+          "posthoc_same_synthetic_incident_distinct_stage_events": 24,
+          "note": "Same-incident linkage is an EVALUATION label, never an input; not real-source attack-chain validation"
+        }
+      },
+      {
+        "seed": 4,
+        "events": 1100,
+        "triggers": 160,
+        "recency": {
+          "unique_evidence_events": 277,
+          "unique_attack_labeled_evidence_events": 72,
+          "unique_benign_evidence_events": 205,
+          "unique_evidence_attack_precision": 0.259927797833935,
+          "retrieved_items_including_duplicates": 480,
+          "posthoc_same_synthetic_incident_distinct_stage_events": 63,
+          "note": "Same-incident linkage is an EVALUATION label, never an input; not real-source attack-chain validation"
+        },
+        "specialist": {
+          "unique_evidence_events": 235,
+          "unique_attack_labeled_evidence_events": 46,
+          "unique_benign_evidence_events": 189,
+          "unique_evidence_attack_precision": 0.19574468085106383,
+          "retrieved_items_including_duplicates": 480,
+          "posthoc_same_synthetic_incident_distinct_stage_events": 30,
+          "note": "Same-incident linkage is an EVALUATION label, never an input; not real-source attack-chain validation"
+        }
+      }
+    ]
+  },
+  "limitations": [
+    "Existing synthetic specialist score replay only; no fresh DQN/PPO/SAC/GAT checkpoint forward passes.",
+    "No federated learning, actual endpoint tools or production telemetry retrieval.",
+    "Without --entity-column, results reflect temporal co-occurrence and cannot establish attack-chain identity.",
+    "Even with an entity-column, same-entity evidence alone is not verified causal attack propagation.",
+    "Archived incident IDs/stages are reserved for POST-HOC evaluation and never queried by hunting logic.",
+    "Hunting discovers prior nonalert observations; it does not create new real-time detection alerts or change detection latency.",
+    "A past attack-labeled row may be selected after its occurrence; discovery delay is not wall-clock latency.",
+    "Ranking is fixed from archived calibrated scores; no test-set threshold tuning is performed.",
+    "Synthetic events and stage linkages are not real shared-incident benchmark evidence.",
+    "One lookback/budget configuration is one experiment; selecting a winner using held-out test outputs would invalidate confirmatory claims."
+  ]
+}

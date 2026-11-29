@@ -1,0 +1,12 @@
+{
+  "agent1_checkpoint": "checkpoints/unsw_nb15_official/traffic_monitor/seed4.zip",
+  "agent2_input": "data/cert_behavior_v1/behavior_windows.csv",
+  "agent2_checkpoint": "results/agent2_cert_ppo_pilot_v1/ppo_50000.zip",
+  "agent2_validation_report": "results/agent2_cert_ppo_pilot_v1/validation_results.json",
+  "agent3_root": "data/ADFA-LD/ADFA-LD",
+  "agent4_data": "data/silrad_processed_v1/file_focused.npz",
+  "agent4_checkpoint": "results/silrad_dqn_file_v1/best_checkpoint.zip",
+  "agent4_calibration": "results/silrad_dqn_file_v1/best_checkpoint.calibration.json",
+  "agent5_input": "data/lanl_agent5_v1/a3c_observations.csv",
+  "agent5_model_dir": "results/lanl_agent5_a3c_v3"
+}

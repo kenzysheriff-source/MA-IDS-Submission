@@ -1,0 +1,90 @@
+{
+  "manifest_version": "1.0",
+  "status": "USER_REPORTED_NOT_INDEPENDENTLY_RECOMPUTED",
+  "recorded_at": "2026-11-18",
+  "user_supplied_execution_date": "2026-11-17",
+  "source_native": {
+    "source_run": "results/maids_integrated/synthetic_five_original_random_002/native_checkpoint_outputs/summary.json",
+    "sampling": "random",
+    "sample_seed": 42,
+    "models_scored": 5,
+    "records_per_model": 500,
+    "total_decisions": 2500,
+    "alert_counts": {
+      "traffic_monitor": 358,
+      "behavior_analyst": 3,
+      "privilege_escalation": 98,
+      "file_integrity": 29,
+      "lateral_movement": 3
+    },
+    "total_alerts": 491,
+    "cross_dataset_shared_incident_verified": false
+  },
+  "quick_randomized_pairing": {
+    "source_run": "results/maids_integrated/synthetic_five_original_random_002/report.json",
+    "synthetic_scenarios": 200,
+    "collaboration_on_alerts": 1,
+    "collaboration_off_alerts": 144,
+    "on_off_decision_changes": 143,
+    "on_off_change_fraction": 0.715,
+    "note": "Different decision-policy check from the four-rule final closure; counts are not directly interchangeable."
+  },
+  "final_four_rule_closure": {
+    "source_run": "results/maids_integrated/final_synthetic_evaluation_002/FINAL_REPORT.json",
+    "reported_status": "PASS_SOFTWARE_INTEGRATION_NO_DETECTION_EFFICACY_CLAIM",
+    "seed": 42,
+    "synthetic_scenarios": 200,
+    "intended_scripted_attack": 100,
+    "intended_scripted_benign": 100,
+    "policies": {
+      "isolated_lead": {
+        "alerts": 149,
+        "changes_vs_isolated": 0
+      },
+      "any_specialist": {
+        "alerts": 156,
+        "changes_vs_isolated": 7
+      },
+      "two_of_five": {
+        "alerts": 31,
+        "changes_vs_isolated": 120
+      },
+      "majority_three_of_five": {
+        "alerts": 0,
+        "changes_vs_isolated": 149
+      }
+    },
+    "f1": null,
+    "false_positive_rate": null,
+    "latency_ms": null,
+    "scientific_limit": "Scripted labels are not independently verified attack labels for the distinct source-native records. Same-incident detection efficacy was not established."
+  },
+  "optc": {
+    "full_dataset_dates": "2019-09-22 through 2019-09-25",
+    "full_view_rows": {
+      "traffic": 68164,
+      "behavior": 68036,
+      "privilege": 68041,
+      "file": 68160,
+      "lateral": 65758
+    },
+    "full_total_views": 338159,
+    "subset_dates": "2019-09-23 through 2019-09-25",
+    "subset_view_rows": {
+      "traffic": 68158,
+      "behavior": 68030,
+      "privilege": 68035,
+      "file": 68154,
+      "lateral": 65752
+    },
+    "subset_total_views": 338129,
+    "frozen_original_predictions": 0,
+    "zero_predictions_reason": "No verified native-semantic feature match for original frozen model encoders."
+  },
+  "provenance": {
+    "basis": "User-provided WSL terminal output and previously audited project summary; raw closure 002 reports and source-native JSONL are not uploaded to this GitHub branch.",
+    "raw_file_hashes_verified_in_this_update": false,
+    "archived_older_runs": "main and experiment/sequential-multisegment-mdp-v1 branches; earlier 001 results remain historical",
+    "do_not_use_as": "A substitute for original machine-generated output files or proof of cross-modal IDS efficacy."
+  }
+}

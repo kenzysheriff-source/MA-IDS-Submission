@@ -1,0 +1,225 @@
+# MA-IDS default configuration.
+# Every value here is the single source of truth for hyperparameters, paths,
+# and structural settings. Nothing in application code should hardcode these
+# values — code must read them from the loaded Settings object.
+#
+# Values wrapped as ${ENV_VAR} or ${ENV_VAR:default} are resolved from the
+# process environment at load time (see ma_ids/config/settings.py).
+
+environment: development   # development | testing | production
+
+paths:
+  data_root: ${MA_IDS_DATA_ROOT:./data}
+  checkpoint_root: ${MA_IDS_CHECKPOINT_ROOT:./checkpoints}
+  results_root: ${MA_IDS_RESULTS_ROOT:./results}
+  log_root: ${MA_IDS_LOG_ROOT:./logs}
+
+# ---------------------------------------------------------------------------
+# Flow benchmarks loaded through ma_ids.datasets (Traffic Monitor): NSL-KDD,
+# CICIDS-2018 and UNSW-NB15. The other specialists use their own public
+# datasets via scripts/: CERT r4.2 (Behaviour Analyst), ADFA-LD (Privilege
+# Escalation), SILRAD (File Integrity), LANL cyber1 (Lateral Movement), with
+# AIT RussellMitchell and OTRF APT29 as replayed multi-stage scenarios.
+# All evaluation is offline replay of these public datasets.
+# CUSTOMER_TRAFFIC_SOURCE (see threat_hunting section) is a separate,
+# operational data path and must never be added here.
+# ---------------------------------------------------------------------------
+datasets:
+  nsl_kdd:
+    enabled: true
+    train_path: ${NSL_KDD_TRAIN_PATH:}
+    test_path: ${NSL_KDD_TEST_PATH:}
+    label_column: label
+    binary_label: true          # normal vs attack; multiclass mapping also retained
+  cicids2018:
+    enabled: true
+    data_path: ${CICIDS2018_PATH:}
+    label_column: Label
+    binary_label: true
+  unsw_nb15:
+    enabled: true
+    # train_path + test_path (with raw_parts left empty, below) select the
+    # OFFICIAL pre-split UNSW_NB15_training-set.csv/testing-set.csv release
+    # — treated as an external test set (like NSL-KDD's KDDTest+): trained/
+    # validated only from training-set.csv, evaluated only on the untouched
+    # testing-set.csv. This is a SEPARATE, smaller, rebalanced dataset from
+    # the raw 4-part release below, reported as its own experiment — see
+    # unsw_nb15.py's decision log. train_path alone (test_path empty) would
+    # instead fall back to Format 2's plain single-file, internally-split
+    # behavior; that combination isn't currently used by either configured
+    # experiment but remains supported.
+    train_path: ${UNSW_NB15_TRAIN_PATH:}
+    test_path: ${UNSW_NB15_TEST_PATH:}
+    label_column: label
+    binary_label: true
+    # Raw canonical release (UNSW-NB15_1.csv..4.csv, headerless) — the
+    # PRIMARY UNSW-NB15 experiment (2.54M rows, our own random 70/15/15
+    # split, realistic class imbalance). Takes precedence over train_path/
+    # test_path above whenever both happen to be set. A list can't be
+    # interpolated from a single ${ENV_VAR}, so set these via an override
+    # YAML passed through MA_IDS_CONFIG rather than a plain env var — e.g.
+    # MA_IDS_CONFIG=config/unsw_raw_parts.local.yaml (see Checkpoint 4).
+    raw_parts: []
+    features_path: ${UNSW_NB15_FEATURES_PATH:}
+
+split:
+  train_fraction: 0.7
+  validation_fraction: 0.15
+  test_fraction: 0.15
+  random_seed: 42
+  stratify: true
+
+partitioning:
+  strategy: dirichlet          # dirichlet | controlled_label_skew | iid
+  alpha: 0.5                   # Dirichlet concentration; lower = more non-IID
+  num_clients: 5
+  seed: 42
+  min_samples_per_client: 20
+
+preprocessing:
+  drop_duplicates: true
+  missing_value_strategy: median   # median | mean | drop
+  categorical_encoding: onehot     # onehot | ordinal
+  numerical_scaling: standard      # standard | minmax | none
+  # NSL-KDD's "service" column has 70 distinct values, and UNSW-NB15's
+  # "proto" column has 135 (Argus enumerates the full IANA protocol-number
+  # registry, not just the handful actually common in this capture) — both
+  # confirmed against the real (non-mock) benchmark files. 150 gives
+  # headroom above the larger of the two without silently allowing a
+  # genuinely runaway high-cardinality column through unnoticed (Section 5
+  # — the guard in preprocessing.py still fails loudly above this).
+  max_onehot_cardinality: 150
+
+# ---------------------------------------------------------------------------
+# Agents. Algorithm choice is fixed by the methodology (Section 4 / Part B);
+# all numeric hyperparameters are configuration-driven, not hardcoded.
+# ---------------------------------------------------------------------------
+agents:
+  traffic_monitor:
+    algorithm: DQN
+    actions: [ALLOW, FLAG]
+    gamma: 0.99
+    learning_rate: 0.0005
+    batch_size: 64
+    replay_buffer_size: 50000
+    epsilon_start: 1.0
+    epsilon_end: 0.05
+    epsilon_decay_steps: 20000
+    target_update_interval: 1000
+    train_freq: 4
+    learning_starts: 1000
+    total_timesteps: 50000
+    hidden_layers: [128, 128]
+
+  file_integrity:
+    algorithm: DQN
+    actions: [IGNORE, FLAG]
+    gamma: 0.99
+    learning_rate: 0.0005
+    batch_size: 64
+    replay_buffer_size: 50000
+    epsilon_start: 1.0
+    epsilon_end: 0.05
+    epsilon_decay_steps: 20000
+    target_update_interval: 1000
+    train_freq: 4
+    learning_starts: 1000
+    total_timesteps: 50000
+    hidden_layers: [128, 128]
+
+  behavior_analyst:
+    algorithm: PPO
+    gamma: 0.99
+    gae_lambda: 0.95
+    clip_epsilon: 0.2
+    learning_rate: 0.0003
+    batch_size: 64
+    epochs_per_update: 10
+    n_steps: 256
+    ent_coef: 0.0
+    total_timesteps: 50000
+    hidden_layers: [128, 128]
+
+  privilege_escalation:
+    algorithm: SAC
+    actions: [OBSERVE, FLAG, CONTAIN]
+    gamma: 0.99
+    tau: 0.005
+    learning_rate: 0.0003
+    batch_size: 64
+    replay_buffer_size: 50000
+    target_entropy_scale: 0.98
+    hidden_layers: [128, 128]
+
+  lateral_movement:
+    algorithm: GAT_A3C
+    gat_heads: 4
+    gat_hidden_dim: 64
+    gat_layers: 2
+    a3c_gamma: 0.99
+    a3c_learning_rate: 0.0003
+    # A2C (synchronous A3C) settings for the LANL shared-scenario agent.
+    a3c_n_steps: 5
+    a3c_ent_coef: 0.0
+    total_timesteps: 50000
+    hidden_layers: [128]
+
+# ---------------------------------------------------------------------------
+# Reward structure shared across RL agents. Values are configuration, never
+# hardcoded in agent code. False negatives are weighted more negatively than
+# false positives per the methodology (Section 6).
+# ---------------------------------------------------------------------------
+reward:
+  true_positive: 1.0
+  false_positive: -0.5
+  false_negative: -2.0
+  true_negative: 0.1
+
+training:
+  eval_interval: 1000
+  eval_chunk_size: 4096
+  episode_length: 1000
+  max_dense_gb: 1.0
+  torch_threads: 1
+  keep_best_checkpoint: true
+  best_checkpoint_metric: f1
+
+federated:
+  weighting: n_samples
+  algorithm: FedAvg
+  num_rounds: 20
+  local_epochs: 1
+  clients_per_round: 5
+  min_clients: 2
+
+privacy:
+  enabled: true
+  target_epsilon: 1.0
+  delta: 0.00001
+  clipping_norm: 1.0
+  noise_multiplier: 1.1
+  sampling_rate: 0.05
+
+collaboration:
+  enabled: true
+  correlation_window_seconds: 300
+
+# ---------------------------------------------------------------------------
+# Threat hunting / operational path. CUSTOMER_TRAFFIC_SOURCE is a placeholder
+# name — no schema, SIEM vendor, IP range, or credential is assumed here.
+# ---------------------------------------------------------------------------
+threat_hunting:
+  enabled: true
+  source: CUSTOMER_TRAFFIC_SOURCE
+  mock_mode: true              # true only for development; must never silently
+                                # feed formal benchmark results
+  poll_interval_seconds: 60
+
+logging:
+  level: INFO
+  json_format: true
+  log_to_file: true
+
+api:
+  host: ${MA_IDS_API_HOST:0.0.0.0}
+  port: ${MA_IDS_API_PORT:8000}
