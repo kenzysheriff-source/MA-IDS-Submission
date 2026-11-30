@@ -13,6 +13,8 @@ from ma_ids.experiments.correlation_ambiguity_ablation_v1 import compare, link_p
 st.set_page_config(page_title="MA-IDS", layout="wide")
 st.title("MA-IDS | Live Simulation")
 st.caption("Multi-Agent Intrusion Detection System")
+with st.sidebar.expander("Methodology"):
+    st.write("Original saved specialist decisions; coordination evaluated on synthetic incidents. No live model inference.")
 mode = st.sidebar.radio("Experiment", ["Full system", "Two-agent collaboration", "Synthetic data evaluation"])
 names = {"traffic_monitor":"Traffic Monitor", "behavior_analyst":"Behaviour Analyst", "privilege_escalation":"Privilege Escalation", "file_integrity":"File Integrity", "lateral_movement":"Lateral Movement"}
 adapters = dict(zip(names, ["Flow preprocessing", "User activity features", "System-call n-grams", "File event features", "Authentication graph"]))
@@ -59,7 +61,7 @@ if b.button("Pause",disabled=not st.session_state.running,use_container_width=Tr
 if c.button("Reset",use_container_width=True): st.session_state.update(step=0,running=False)
 step=st.session_state.step
 st.progress(step/5,text=steps[step])
-st.caption("Replay of original specialist decisions on synthetic scenarios.")
+
 st.subheader("Network segments and specialist pipeline")
 header=st.columns([1.2,1.2,1.5,1.6,1.3])
 for col,label in zip(header,["Segment","Local dataset","Data adapter","Specialist","Status"]): col.markdown("**"+label+"**")
