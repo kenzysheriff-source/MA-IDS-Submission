@@ -1,124 +1,153 @@
-"""Read-only presentation of existing MA-IDS experiments."""
-import json
+"""Presentation dashboard for the existing MA-IDS coordination experiments."""
 import sys
+import os
+import json
+import time
 from pathlib import Path
 import streamlit as st
-
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from ma_ids.experiments.synthetic_multistage_e2e_v1 import (
-    DEPLOYMENTS, scripted_pools, construct_cases, evaluate, load_native_exports)
+from ma_ids.experiments.synthetic_multistage_e2e_v1 import DEPLOYMENTS, evaluate
 from ma_ids.experiments.correlation_ambiguity_ablation_v1 import compare, link_pairs
 
-st.set_page_config(page_title="MA-IDS Research Demonstration", layout="wide")
-st.title("MA-IDS | Research demonstration")
-st.caption("MACS999 • Logical network segments • Offline experiment execution")
-def read(path):
-    return json.loads((ROOT / path).read_text())
-models = dict(zip(("traffic_monitor","behavior_analyst","privilege_escalation","file_integrity","lateral_movement"),
-                  ("DQN","PPO","SAC","DQN","GAT + actor–critic")))
-adapters = {
-    "traffic_monitor": "UNSWNB15Adapter / native flow preprocessing",
-    "behavior_analyst": "CERT features / RobustScaler",
-    "privilege_escalation": "ADFA syscall n-gram detector",
-    "file_integrity": "SILRAD processed feature matrix",
-    "lateral_movement": "LANL graph / native observation preparation",
-}
-def name(a): return a.replace("_"," ").title()
-mode = st.sidebar.radio("Scenario", ["1 · Full architecture","2 · Two-agent collaboration","3 · Synthetic study"])
-seed = st.sidebar.selectbox("Existing experiment seed", [42,43,44,45,46])
-manifest = st.sidebar.text_input("Optional local native-export manifest path")
+st.set_page_config(page_title="MA-IDS", layout="wide")
+st.title("MA-IDS | Live Simulation")
+st.caption("Multi-Agent Intrusion Detection System")
+with st.sidebar.expander("Methodology"):
+    st.write("Original saved specialist decisions; coordination evaluated on synthetic incidents. No live model inference.")
+mode = st.sidebar.radio("Experiment", ["Full system", "Two-agent collaboration", "Synthetic data evaluation"])
+names = {"traffic_monitor":"Traffic Monitor", "behavior_analyst":"Behaviour Analyst", "privilege_escalation":"Privilege Escalation", "file_integrity":"File Integrity", "lateral_movement":"Lateral Movement"}
+adapters = dict(zip(names, ["Flow preprocessing", "User activity features", "System-call n-grams", "File event features", "Authentication graph"]))
+models = dict(zip(names, ["DQN","PPO","SAC","DQN","GAT + actor–critic"]))
+@st.cache_data
+def load_archive(directory):
+    root=Path(directory)
+    batches=[]
+    for seed in range(42,47):
+        report=json.loads((root/f"seed_{seed}_report.json").read_text())
+        cases=json.loads((root/f"seed_{seed}_scenarios.json").read_text())
+        if report.get("mode")!="verified_original_frozen_native_scores_validation_recalibrated" or report.get("seed")!=seed:
+            raise ValueError("Original native-score report required")
+        if len(cases)!=70 or any(not c["incident_id"].startswith(f"sim_{seed}_") for c in cases):
+            raise ValueError("Unexpected scenario archive")
+        if evaluate(cases)["totals"]!=report["totals"]:
+            raise ValueError("Saved decisions do not reproduce archived totals")
+        batches.append(cases)
+    metrics=[compare([r for c in b for r in c["records"]],windows=(300,))[0] for b in batches]
+    signature=(sum(m["positive_specialist_alerts_before"] for m in metrics),sum(m["baseline"]["correct"] for m in metrics),sum(m["baseline"]["incorrect"] for m in metrics),sum(m["ambiguity_aware"]["correct"] for m in metrics),sum(m["ambiguity_aware"]["incorrect"] for m in metrics))
+    if signature!=(449,120,44,85,9):
+        raise ValueError("Archive does not match the final reported study")
+    return batches,metrics
 try:
-    pools, provenance = load_native_exports(Path(manifest).expanduser()) if manifest else scripted_pools()
-    cases = construct_cases(pools, seed, 10)
-except Exception as exc:
-    st.error(f"Cannot load original inputs: {exc}")
+    archive, historical = load_archive(os.environ.get("MAIDS_RESULTS_DIR",str(Path.home()/"MACS999_project/ma_ids_clean/results/synthetic_multistage_native_v2")))
+except (OSError,ValueError,KeyError,TypeError):
+    st.error("Original evaluation archive unavailable or does not match the final study. Restore the archived results before running the simulation.")
     st.stop()
-st.info("Verified checkpoint hashes; saved native decisions, not live inference." if manifest else
-        "SCRIPTED SOFTWARE CONTROL — original generator and coordinator execute live. No trained-model inference or raw adapter execution.")
-kind = "full_five" if mode.startswith("1") else "partial_two"
-if not mode.startswith("3"):
-    options = [c for c in cases if c["kind"] == kind]
-    selected = st.selectbox("Existing generated case", options, format_func=lambda c:c["incident_id"])
-    records = selected["records"]
+if mode=="Synthetic data evaluation":
+    selected=[c for batch in archive for c in batch]
 else:
-    records = [r for c in cases for r in c["records"]]
-key = f"{mode}:{seed}:{manifest}:{selected['incident_id'] if not mode.startswith('3') else 'all'}"
-if st.session_state.get("case_key") != key:
-    st.session_state.case_key = key
-    st.session_state.step = 0
-steps = ["Ready","Source records","Data adapter boundary","Specialist decisions","Cross-site coordination","Results"]
+    kind="full_five" if mode=="Full system" else "partial_two"
+    options=[c for batch in archive for c in batch if c["kind"]==kind]
+    selected=[options[0]]
+records = [r for c in selected for r in c["records"]]
+if st.session_state.get("mode") != mode:
+    st.session_state.update(mode=mode,step=0,running=False)
+steps = ["Ready","Receive data","Data adapter","Specialist decisions","Knowledge coordination","Results"]
 a,b,c = st.columns(3)
-if a.button("Run simulation", use_container_width=True): st.session_state.step = 5
-if b.button("Next step", use_container_width=True): st.session_state.step = min(5,st.session_state.step+1)
-if c.button("Reset", use_container_width=True): st.session_state.step = 0
-step = st.session_state.step
-st.progress(step/5, text=steps[step])
-st.subheader("Five independent logical network segments")
-for agent,(site,dataset,signal) in DEPLOYMENTS.items():
-    rows = [r for r in records if r["agent"] == agent]
+if a.button("Run simulation" if st.session_state.step in (0,5) else "Resume", disabled=st.session_state.running,use_container_width=True):
+    if st.session_state.step == 5: st.session_state.step=0
+    st.session_state.running=True
+if b.button("Pause",disabled=not st.session_state.running,use_container_width=True): st.session_state.running=False
+if c.button("Reset",use_container_width=True): st.session_state.update(step=0,running=False)
+step=st.session_state.step
+st.progress(step/5,text=steps[step])
+
+st.subheader("Network segments and specialist pipeline")
+header=st.columns([1.2,1.2,1.5,1.6,1.3])
+for col,label in zip(header,["Segment","Local dataset","Data adapter","Specialist","Status"]): col.markdown("**"+label+"**")
+for agent in names:
+    site,dataset,_=DEPLOYMENTS[agent]
+    rows=[r for r in records if r["agent"]==agent]
     with st.container(border=True):
-        cols = st.columns([1,1,2,1,1])
-        cols[0].markdown(f"**{site}**")
-        cols[1].write(dataset if step>=1 else "Dataset")
-        cols[2].write(adapters[agent] if step>=2 else "Data adapter")
-        cols[3].write(f"{name(agent)} · {models[agent]}")
-        if not rows:
-            cols[4].caption("⚪ No input data — no contribution")
-        elif step>=3:
-            cols[4].write(f"{len(rows)} records / {sum(r['decision'] for r in rows)} alerts")
-        else:
-            cols[4].caption("Waiting")
-st.caption("Adapter labels describe the native pipeline in scripts/run_ma_ids_all_five_native_v2.py; this replay starts after that boundary.")
-if step>=1:
-    with st.expander("Source record references and synthetic timestamps", expanded=step==1):
-        st.dataframe([{k:r[k] for k in ("site_id","source_dataset","source_event_ref_sha256","timestamp","scenario_kind")} for r in records], hide_index=True)
-if step>=3:
-    with st.expander("Specialist decisions (1 = alert, 0 = no alert)", expanded=step==3):
-        st.dataframe([{k:r[k] for k in ("agent","event_id","decision")} for r in records], hide_index=True)
+        cols=st.columns([1.2,1.2,1.5,1.6,1.3])
+        cols[0].write(site.replace("segment_","").title())
+        cols[1].write(dataset)
+        cols[2].write(adapters[agent])
+        cols[3].write(names[agent]+" · "+models[agent])
+        if not rows: cols[4].caption("⚪ No data / inactive")
+        elif step==0: cols[4].caption("Waiting")
+        elif step==1: cols[4].write(f"🔵 {len(rows)} records")
+        elif step==2: cols[4].write("🔵 Adapter stage")
+        else: cols[4].write(f"{'🔴' if any(r['decision'] for r in rows) else '🟢'} {sum(r['decision'] for r in rows)} alerts")
 if step>=4:
-    report = evaluate(cases if mode.startswith("3") else [selected])
-    baseline,_ = link_pairs(records)
-    candidate,withheld = link_pairs(records,ambiguity_aware=True)
-    st.subheader("Cross-site knowledge coordination")
-    st.caption("Authorized logical routing; no raw telemetry transport or deployed authentication. Federation training is separate.")
-    routes = report["routes"]
-    if routes: st.dataframe(routes,hide_index=True)
-    else: st.write("No eligible context routes for these decisions.")
-    if not mode.startswith("3"):
-        st.graphviz_chart("digraph { rankdir=LR; " + ";".join(f'"{a}" [style=filled, fillcolor="{ "lightblue" if any(r["agent"]==a for r in records) else "lightgray"}"]' for a in DEPLOYMENTS) + ";" + ";".join(f'"{r["source_agent"]}" -> "{r["recipient_agent"]}"' for r in routes) + "}")
+    st.subheader("Federated knowledge coordination")
+    # Evaluate each seed independently, matching the original experiment runner.
+    batches = [[c for c in selected if c["incident_id"].startswith(f"sim_{seed}_")] for seed in range(42,47)]
+    batches = [b for b in batches if b]
+    reports=[evaluate(b) for b in batches]
+    routes=[r for report in reports for r in report["routes"]]
+    links=[link_pairs([r for c in batch for r in c["records"]],ambiguity_aware=True) for batch in batches]
+    active={r["agent"] for r in records}
+    edges=sorted({(r["source_agent"],r["recipient_agent"]) for r in routes})
+    if mode!="Synthetic data evaluation":
+        graph=['digraph { rankdir=LR; node [shape=box,style="rounded,filled"];']
+        for agent in names:
+            color="lightblue" if agent in active else "lightgray"
+            graph.append(f'{agent} [label="{names[agent]}",fillcolor="{color}"];')
+        for src,dst in edges: graph.append(f'{src} -> {dst} [label="Context"];')
+        graph.append("}")
+        st.graphviz_chart("\n".join(graph))
+    if edges:
+        st.table([{"Sender":names[a],"Receiver":names[b],"Messages":sum(r["source_agent"]==a and r["recipient_agent"]==b for r in routes)} for a,b in edges])
+    else: st.write("No eligible context exchange.")
     if step>=5:
-        t=report["totals"]
-        cols=st.columns(4)
-        for col,label,val in zip(cols,["Alerts OFF","Alerts ON","Baseline links","Stricter links"],[t["positive_specialist_alerts_off"],t["positive_specialist_alerts_on"],len(baseline),len(candidate)]):
-            col.metric(label,val)
-        st.success("All original alerts preserved" if t["all_original_positive_alerts_preserved"] else "Alert preservation failed")
-        st.write("Withheld associations:",len(withheld))
-        st.dataframe([{"event_a":a,"event_b":b,"decision":"Accepted" if (a,b) in candidate else "Withheld"} for a,b in sorted(baseline)],hide_index=True)
-        if mode.startswith("2"):
-            st.write("Non-participating agents have no records, no decisions and no context routes in this case.")
-        if mode.startswith("3"):
-            st.subheader("Synthetic generation and evaluation")
-            st.write("Seeded sampling by source label, not prediction; seven scenario types per repeat when benign pools exist. Synthetic incident IDs, tokens and timestamps are assigned; decoys reuse tokens. Truth is used only to evaluate links.")
-            st.dataframe(report["cases"],hide_index=True)
-            result=compare(records)
-            st.dataframe([{"Window (s)":r["window_seconds"],"Baseline correct":r["baseline"]["correct"],"Baseline incorrect":r["baseline"]["incorrect"],"Stricter correct":r["ambiguity_aware"]["correct"],"Stricter incorrect":r["ambiguity_aware"]["incorrect"],"Valid links withheld":r["abstained_correct"]} for r in result],hide_index=True)
-            st.json(result,expanded=False)
-            st.subheader("Historical 350-case native-score study (reported, not recomputed)")
-            st.markdown((ROOT/"evaluation/coordination/study_notes.md").read_text())
-            st.subheader("Separate historical 200-case voting study")
-            closure=read("evaluation/coordination/closure_002/REPORTED_SUMMARY.json")
-            st.json(closure["final_four_rule_closure"],expanded=False)
-        if mode.startswith("1"):
-            st.subheader("Archived independent specialist inference")
-            closure=read("evaluation/coordination/closure_002/REPORTED_SUMMARY.json")
-            st.caption("User-reported WSL summary, not independently recomputed; separate source datasets.")
-            st.json(closure["source_native"],expanded=False)
-            st.subheader("Federated learning — separate archived UNSW experiment")
-            dp=read("evaluation/federation/unsw_dp_sweep.json")
-            central=read("evaluation/federation/unsw_centralized_dnn_report.json")
-            st.write("Compatible Traffic Monitor clients only; no aggregation of heterogeneous specialist models. No live training.")
-            st.dataframe([{"Seed":r["seed"],"Clients":r["clients"],"Rounds":r["rounds"],"Noise multiplier":r["noise_multiplier"],"Test F1":r["test"]["f1"]} for r in dp["runs"]],hide_index=True)
-            st.dataframe([{"Centralized seed":r["seed"],"Test F1":r["test"]["f1"]} for r in central["results"]],hide_index=True)
-            st.caption("Different objectives and operating points limit attribution to federation.")
-st.caption("Sources: ma_ids/experiments/synthetic_multistage_e2e_v1.py • correlation_ambiguity_ablation_v1.py • evaluation/coordination • evaluation/federation")
+        st.subheader("Simulation results — original recorded decisions")
+        totals=[r["totals"] for r in reports]
+        off=sum(t["positive_specialist_alerts_off"] for t in totals)
+        on=sum(t["positive_specialist_alerts_on"] for t in totals)
+        accepted=sum(len(a) for a,w in links)
+        withheld=sum(len(w) for a,w in links)
+        for col,label,value in zip(st.columns(4),["Alerts without coordination","Alerts with coordination","Accepted links","Withheld links"],[off,on,accepted,withheld]): col.metric(label,value)
+        if all(t["all_original_positive_alerts_preserved"] for t in totals): st.success("All specialist alerts preserved.")
+        if mode=="Two-agent collaboration": st.write("Only Traffic Monitor and Lateral Movement receive data. The remaining three agents contribute no decisions or messages.")
+        if mode=="Full system":
+            st.subheader("Centralized vs. federated detection")
+            from scripts.maids_final_scoped_fl_evidence_v1 import evaluate as audit_fl
+            evidence = audit_fl(ROOT/"evaluation/federation/unsw_centralized_dnn_report.json", ROOT/"evaluation/federation/unsw_dp_sweep.json")
+            central = evidence["centralised_DNN"]
+            fed = evidence["federated_DQN_no_noise"]
+            st.caption("Historical Traffic Monitor comparison • UNSW-NB15 • 82,332 test records • five seeds")
+            st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style=rounded]; local [label="5 local clients"]; aggregate [label="Aggregate model updates"]; global_model [label="Global DQN"]; local -> aggregate -> global_model; }')
+            a,b,c=st.columns(3)
+            a.metric("Centralized DNN F1",f"{central['f1']:.2%}")
+            b.metric("Federated DQN F1",f"{fed['f1']:.2%}",f"{100*(fed['f1']-central['f1']):+.2f} pp")
+            c.metric("Federated recall",f"{fed['recall']:.2%}",f"{100*(fed['recall']-central['recall']):+.2f} pp")
+            st.table([{"Metric":label,"Centralized DNN":f"{central[k]:.2%}","Federated DQN":f"{fed[k]:.2%}","Better observed result":"Federated" if (fed[k]<central[k] if k=="false_positive_rate" else fed[k]>central[k]) else "Centralized"} for k,label in [("f1","F1"),("recall","Recall"),("false_positive_rate","False positive rate"),("pr_auc","PR-AUC")]])
+            st.write("Centralized detection achieved better F1 and fewer false positives. Federated detection achieved higher recall, but flagged more benign traffic. Raw records remain local in the federated design.")
+            st.caption("Different model architectures, objectives and decision rules: the F1 reduction cannot be attributed to federation alone.")
+            st.subheader("Privacy–utility trade-off")
+            st.table([{"Update noise":r["sigma"],"Mean F1":f"{r['mean_f1']:.2%}","Site-level epsilon bound": "Not accounted" if r["epsilon_upper_bound_values"][0] is None else f"{r['epsilon_upper_bound_values'][0]:.3f}"} for r in evidence["privacy_noise_sweep"]])
+            st.write("Noise perturbs model updates. Stronger accounted privacy can reduce detection utility; the measured F1 changes are not monotonic. Epsilon applies to the scoped simulated-site experiment.")
+            st.subheader("MA-IDS coordination contribution")
+            st.caption("separate historical association study, not a centralized detector comparison.")
+            st.table([{"Policy":"Baseline","Correct links":120,"Incorrect links":44,"Association precision":"73.17%","Original alerts":449},{"Policy":"MA-IDS ambiguity-aware","Correct links":85,"Incorrect links":9,"Association precision":"90.43%","Original alerts":449}])
+            st.success("79.5% fewer incorrect associations, with all 449 original alerts preserved.")
+            st.write("The stricter policy withholds ambiguous associations, including 35 correct links. MA-IDS offers distributed data ownership and more reliable incident association, not universal detection superiority.")
+        if mode=="Synthetic data evaluation":
+            st.subheader("How synthetic scenarios are formed")
+            st.write("Sample source-labelled records → assign synthetic incident identities and timestamps → introduce missing stages, delays and token collisions → compare association policies.")
+            st.metric("Generated scenarios",len(selected))
+            metrics=[compare([r for c in batch for r in c["records"]],windows=(300,))[0] for batch in batches]
+            st.table([{"Policy":label,"Correct links":sum(m[key]["correct"] for m in metrics),"Incorrect links":sum(m[key]["incorrect"] for m in metrics)} for key,label in [("baseline","Baseline"),("ambiguity_aware","Ambiguity-aware")]])
+            st.subheader("Historical native-score evaluation")
+            st.caption("archived native-score study.")
+            st.metric("Historical scenarios",350)
+            st.table([{"Policy":"Baseline","Correct":120,"Incorrect":44,"Precision":"73.17%","Preserved alerts":449},{"Policy":"Ambiguity-aware","Correct":85,"Incorrect":9,"Precision":"90.43%","Preserved alerts":449}])
+if st.session_state.running:
+    if step>=5:
+        st.session_state.running=False
+        st.rerun()
+    else:
+        time.sleep(1.5)
+        st.session_state.step+=1
+        st.rerun()
