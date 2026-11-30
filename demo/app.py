@@ -86,9 +86,28 @@ if step>=4:
         if all(t["all_original_positive_alerts_preserved"] for t in totals): st.success("All specialist alerts preserved.")
         if mode=="Two-agent collaboration": st.write("Only Traffic Monitor and Lateral Movement receive data. The remaining three agents contribute no decisions or messages.")
         if mode=="Full system":
-            st.subheader("Federated learning")
-            st.write("Separate training process: compatible local Traffic Monitor models → parameter aggregation → global model.")
-            st.caption("Architecture overview; no training in this simulation.")
+            st.subheader("Centralized vs. federated detection")
+            from scripts.maids_final_scoped_fl_evidence_v1 import evaluate as audit_fl
+            evidence = audit_fl(ROOT/"evaluation/federation/unsw_centralized_dnn_report.json", ROOT/"evaluation/federation/unsw_dp_sweep.json")
+            central = evidence["centralised_DNN"]
+            fed = evidence["federated_DQN_no_noise"]
+            st.caption("Historical Traffic Monitor comparison • UNSW-NB15 • 82,332 test records • five seeds")
+            st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style=rounded]; local [label="5 local clients"]; aggregate [label="Aggregate model updates"]; global_model [label="Global DQN"]; local -> aggregate -> global_model; }')
+            a,b,c=st.columns(3)
+            a.metric("Centralized DNN F1",f"{central['f1']:.2%}")
+            b.metric("Federated DQN F1",f"{fed['f1']:.2%}",f"{100*(fed['f1']-central['f1']):+.2f} pp")
+            c.metric("Federated recall",f"{fed['recall']:.2%}",f"{100*(fed['recall']-central['recall']):+.2f} pp")
+            st.table([{"Metric":label,"Centralized DNN":f"{central[k]:.2%}","Federated DQN":f"{fed[k]:.2%}","Better observed result":"Federated" if (fed[k]<central[k] if k=="false_positive_rate" else fed[k]>central[k]) else "Centralized"} for k,label in [("f1","F1"),("recall","Recall"),("false_positive_rate","False positive rate"),("pr_auc","PR-AUC")]])
+            st.write("Centralized detection achieved better F1 and fewer false positives. Federated detection achieved higher recall, but flagged more benign traffic. Raw records remain local in the federated design.")
+            st.caption("Different model architectures, objectives and decision rules: the F1 reduction cannot be attributed to federation alone.")
+            st.subheader("Privacy–utility trade-off")
+            st.table([{"Update noise":r["sigma"],"Mean F1":f"{r['mean_f1']:.2%}","Site-level epsilon bound": "Not accounted" if r["epsilon_upper_bound_values"][0] is None else f"{r['epsilon_upper_bound_values'][0]:.3f}"} for r in evidence["privacy_noise_sweep"]])
+            st.write("Noise perturbs model updates. Stronger accounted privacy can reduce detection utility; the measured F1 changes are not monotonic. Epsilon applies to the scoped simulated-site experiment.")
+            st.subheader("MA-IDS coordination contribution")
+            st.caption("Separate historical synthetic association study; not a centralized detector comparison.")
+            st.table([{"Policy":"Baseline","Correct links":120,"Incorrect links":44,"Association precision":"73.17%","Original alerts":449},{"Policy":"MA-IDS ambiguity-aware","Correct links":85,"Incorrect links":9,"Association precision":"90.43%","Original alerts":449}])
+            st.success("79.5% fewer incorrect associations, with all 449 original alerts preserved.")
+            st.write("The stricter policy withholds ambiguous associations, including 35 correct links. MA-IDS offers distributed data ownership and more reliable incident association, not universal detection superiority.")
         if mode=="Synthetic data evaluation":
             st.subheader("How synthetic scenarios are formed")
             st.write("Sample source-labelled records → assign synthetic incident identities and timestamps → introduce missing stages, delays and token collisions → compare association policies.")
