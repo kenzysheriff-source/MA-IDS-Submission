@@ -36,7 +36,7 @@ if b.button("Pause",disabled=not st.session_state.running,use_container_width=Tr
 if c.button("Reset",use_container_width=True): st.session_state.update(step=0,running=False)
 step=st.session_state.step
 st.progress(step/5,text=steps[step])
-st.caption("Simulated specialist inputs and decisions; original coordination logic.")
+st.caption("Software-flow demonstration using the original scripted test inputs; measured model results are shown separately.")
 st.subheader("Network segments and specialist pipeline")
 header=st.columns([1.2,1.2,1.5,1.6,1.3])
 for col,label in zip(header,["Segment","Local dataset","Data adapter","Specialist","Status"]): col.markdown("**"+label+"**")
@@ -76,7 +76,7 @@ if step>=4:
         st.table([{"Sender":names[a],"Receiver":names[b],"Messages":sum(r["source_agent"]==a and r["recipient_agent"]==b for r in routes)} for a,b in edges])
     else: st.write("No eligible context exchange.")
     if step>=5:
-        st.subheader("Simulation results")
+        st.subheader("Demonstration results — scripted inputs")
         totals=[r["totals"] for r in reports]
         off=sum(t["positive_specialist_alerts_off"] for t in totals)
         on=sum(t["positive_specialist_alerts_on"] for t in totals)
@@ -92,6 +92,10 @@ if step>=4:
             central = evidence["centralised_DNN"]
             fed = evidence["federated_DQN_no_noise"]
             st.caption("Historical Traffic Monitor comparison • UNSW-NB15 • 82,332 test records • five seeds")
+            with st.expander("Original test evidence"):
+                st.write("evaluation/federation/unsw_centralized_dnn_report.json")
+                st.write("evaluation/federation/unsw_dp_sweep.json")
+                st.write("Audit: scripts/maids_final_scoped_fl_evidence_v1.py")
             st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style=rounded]; local [label="5 local clients"]; aggregate [label="Aggregate model updates"]; global_model [label="Global DQN"]; local -> aggregate -> global_model; }')
             a,b,c=st.columns(3)
             a.metric("Centralized DNN F1",f"{central['f1']:.2%}")
@@ -104,7 +108,7 @@ if step>=4:
             st.table([{"Update noise":r["sigma"],"Mean F1":f"{r['mean_f1']:.2%}","Site-level epsilon bound": "Not accounted" if r["epsilon_upper_bound_values"][0] is None else f"{r['epsilon_upper_bound_values'][0]:.3f}"} for r in evidence["privacy_noise_sweep"]])
             st.write("Noise perturbs model updates. Stronger accounted privacy can reduce detection utility; the measured F1 changes are not monotonic. Epsilon applies to the scoped simulated-site experiment.")
             st.subheader("MA-IDS coordination contribution")
-            st.caption("Separate historical synthetic association study; not a centralized detector comparison.")
+            st.caption("Source: evaluation/coordination/study_notes.md — separate historical association study, not a centralized detector comparison.")
             st.table([{"Policy":"Baseline","Correct links":120,"Incorrect links":44,"Association precision":"73.17%","Original alerts":449},{"Policy":"MA-IDS ambiguity-aware","Correct links":85,"Incorrect links":9,"Association precision":"90.43%","Original alerts":449}])
             st.success("79.5% fewer incorrect associations, with all 449 original alerts preserved.")
             st.write("The stricter policy withholds ambiguous associations, including 35 correct links. MA-IDS offers distributed data ownership and more reliable incident association, not universal detection superiority.")
@@ -115,7 +119,7 @@ if step>=4:
             metrics=[compare([r for c in batch for r in c["records"]],windows=(300,))[0] for batch in batches]
             st.table([{"Policy":label,"Correct links":sum(m[key]["correct"] for m in metrics),"Incorrect links":sum(m[key]["incorrect"] for m in metrics)} for key,label in [("baseline","Baseline"),("ambiguity_aware","Ambiguity-aware")]])
             st.subheader("Historical native-score evaluation")
-            st.caption("Reported results, separate from the simulation above.")
+            st.caption("Source: evaluation/coordination/study_notes.md — archived native-score study.")
             st.metric("Historical scenarios",350)
             st.table([{"Policy":"Baseline","Correct":120,"Incorrect":44,"Precision":"73.17%","Preserved alerts":449},{"Policy":"Ambiguity-aware","Correct":85,"Incorrect":9,"Precision":"90.43%","Preserved alerts":449}])
 if st.session_state.running:
