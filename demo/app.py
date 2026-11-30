@@ -13,8 +13,6 @@ from ma_ids.experiments.correlation_ambiguity_ablation_v1 import compare, link_p
 st.set_page_config(page_title="MA-IDS", layout="wide")
 st.title("MA-IDS | Live Simulation")
 st.caption("Multi-Agent Intrusion Detection System")
-with st.sidebar.expander("Methodology"):
-    st.write("Original saved specialist decisions; coordination evaluated on synthetic incidents. No live model inference.")
 mode = st.sidebar.radio("Experiment", ["Full system", "Two-agent collaboration", "Synthetic data evaluation"])
 names = {"traffic_monitor":"Traffic Monitor", "behavior_analyst":"Behaviour Analyst", "privilege_escalation":"Privilege Escalation", "file_integrity":"File Integrity", "lateral_movement":"Lateral Movement"}
 adapters = dict(zip(names, ["Flow preprocessing", "User activity features", "System-call n-grams", "File event features", "Authentication graph"]))
@@ -38,6 +36,15 @@ def load_archive(directory):
     if signature!=(449,120,44,85,9):
         raise ValueError("Archive does not match the final reported study")
     return batches,metrics
+def association_table(metrics):
+    rows=[]
+    for key,label in (("baseline","Baseline"),("ambiguity_aware","MA-IDS ambiguity-aware")):
+        correct=sum(m[key]["correct"] for m in metrics)
+        incorrect=sum(m[key]["incorrect"] for m in metrics)
+        total=correct+incorrect
+        rows.append({"Policy":label,"Correct links":correct,"Incorrect links":incorrect,"Association precision":f"{correct/total:.2%}" if total else "N/A","Original alerts":sum(m["positive_specialist_alerts_after"] for m in metrics)})
+    return rows
+
 try:
     archive, historical = load_archive(os.environ.get("MAIDS_RESULTS_DIR",str(Path.home()/"MACS999_project/ma_ids_clean/results/synthetic_multistage_native_v2")))
 except (OSError,ValueError,KeyError,TypeError):
@@ -50,7 +57,7 @@ else:
     options=[c for batch in archive for c in batch if c["kind"]==kind]
     selected=[options[0]]
 records = [r for c in selected for r in c["records"]]
-if st.session_state.get("mode") != mode:
+if st.session_state.get("mode") != mode or "step" not in st.session_state or "running" not in st.session_state:
     st.session_state.update(mode=mode,step=0,running=False)
 steps = ["Ready","Receive data","Data adapter","Specialist decisions","Knowledge coordination","Results"]
 a,b,c = st.columns(3)
@@ -101,7 +108,7 @@ if step>=4:
         st.table([{"Sender":names[a],"Receiver":names[b],"Messages":sum(r["source_agent"]==a and r["recipient_agent"]==b for r in routes)} for a,b in edges])
     else: st.write("No eligible context exchange.")
     if step>=5:
-        st.subheader("Simulation results — original recorded decisions")
+        st.subheader("Simulation results")
         totals=[r["totals"] for r in reports]
         off=sum(t["positive_specialist_alerts_off"] for t in totals)
         on=sum(t["positive_specialist_alerts_on"] for t in totals)
@@ -129,20 +136,20 @@ if step>=4:
             st.table([{"Update noise":r["sigma"],"Mean F1":f"{r['mean_f1']:.2%}","Site-level epsilon bound": "Not accounted" if r["epsilon_upper_bound_values"][0] is None else f"{r['epsilon_upper_bound_values'][0]:.3f}"} for r in evidence["privacy_noise_sweep"]])
             st.write("Noise perturbs model updates. Stronger accounted privacy can reduce detection utility; the measured F1 changes are not monotonic. Epsilon applies to the scoped simulated-site experiment.")
             st.subheader("MA-IDS coordination contribution")
-            st.caption("separate historical association study, not a centralized detector comparison.")
-            st.table([{"Policy":"Baseline","Correct links":120,"Incorrect links":44,"Association precision":"73.17%","Original alerts":449},{"Policy":"MA-IDS ambiguity-aware","Correct links":85,"Incorrect links":9,"Association precision":"90.43%","Original alerts":449}])
-            st.success("79.5% fewer incorrect associations, with all 449 original alerts preserved.")
-            st.write("The stricter policy withholds ambiguous associations, including 35 correct links. MA-IDS offers distributed data ownership and more reliable incident association, not universal detection superiority.")
+            st.caption("Separate incident association evaluation")
+            st.table(association_table(historical))
+            baseline_bad=sum(m["baseline"]["incorrect"] for m in historical)
+            candidate_bad=sum(m["ambiguity_aware"]["incorrect"] for m in historical)
+            preserved=sum(m["positive_specialist_alerts_after"] for m in historical)
+            st.success(f"{(baseline_bad-candidate_bad)/baseline_bad:.1%} fewer incorrect associations, with all {preserved} original alerts preserved.")
+            withheld_correct=sum(m["abstained_correct"] for m in historical)
+            st.write(f"The stricter policy withholds ambiguous associations, including {withheld_correct} correct links. MA-IDS improves association reliability, not universal detection performance.")
         if mode=="Synthetic data evaluation":
             st.subheader("How synthetic scenarios are formed")
             st.write("Sample source-labelled records → assign synthetic incident identities and timestamps → introduce missing stages, delays and token collisions → compare association policies.")
-            st.metric("Generated scenarios",len(selected))
+            st.metric("Evaluated scenarios",len(selected))
             metrics=[compare([r for c in batch for r in c["records"]],windows=(300,))[0] for batch in batches]
-            st.table([{"Policy":label,"Correct links":sum(m[key]["correct"] for m in metrics),"Incorrect links":sum(m[key]["incorrect"] for m in metrics)} for key,label in [("baseline","Baseline"),("ambiguity_aware","Ambiguity-aware")]])
-            st.subheader("Historical native-score evaluation")
-            st.caption("archived native-score study.")
-            st.metric("Historical scenarios",350)
-            st.table([{"Policy":"Baseline","Correct":120,"Incorrect":44,"Precision":"73.17%","Preserved alerts":449},{"Policy":"Ambiguity-aware","Correct":85,"Incorrect":9,"Precision":"90.43%","Preserved alerts":449}])
+            st.table(association_table(metrics))
 if st.session_state.running:
     if step>=5:
         st.session_state.running=False
