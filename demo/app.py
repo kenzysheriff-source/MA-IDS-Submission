@@ -3,11 +3,12 @@ import sys
 import os
 import json
 import time
+from collections import Counter
 from pathlib import Path
 import streamlit as st
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from ma_ids.experiments.synthetic_multistage_e2e_v1 import DEPLOYMENTS, evaluate
+from ma_ids.experiments.synthetic_multistage_e2e_v1 import DEPLOYMENTS, EDGES, evaluate
 from ma_ids.experiments.correlation_ambiguity_ablation_v1 import compare, link_pairs
 
 st.set_page_config(page_title="MA-IDS", layout="wide")
@@ -94,19 +95,35 @@ if step>=4:
     reports=[evaluate(b) for b in batches]
     routes=[r for report in reports for r in report["routes"]]
     links=[link_pairs([r for c in batch for r in c["records"]],ambiguity_aware=True) for batch in batches]
-    active={r["agent"] for r in records}
-    edges=sorted({(r["source_agent"],r["recipient_agent"]) for r in routes})
+    counts=Counter((r["source_agent"],r["recipient_agent"]) for r in routes)
+    inputs=Counter(r["agent"] for r in records)
+    alerts=Counter(r["agent"] for r in records if r["decision"]==1)
     if mode!="Synthetic data evaluation":
-        graph=['digraph { rankdir=LR; node [shape=box,style="rounded,filled"];']
+        graph=['digraph { rankdir=LR; node [shape=box,style="rounded,filled",fontname="Arial"]; edge [fontname="Arial"];']
         for agent in names:
-            color="lightblue" if agent in active else "lightgray"
-            graph.append(f'{agent} [label="{names[agent]}",fillcolor="{color}"];')
-        for src,dst in edges: graph.append(f'{src} -> {dst} [label="Context"];')
+            color="#add8e6" if inputs[agent] else "#e5e7eb"
+            status=f"{inputs[agent]} records / {alerts[agent]} alerts" if inputs[agent] else "No data"
+            graph.append(f'{agent} [label="{names[agent]}\\n{status}",fillcolor="{color}"];')
+        for src,dst in EDGES:
+            n=counts[src,dst]
+            if n:
+                graph.append(f'{src} -> {dst} [label="{n} context",color="#15803d",fontcolor="#15803d",penwidth=2.5];')
+            else:
+                graph.append(f'{src} -> {dst} [style=dashed,color="#9ca3af"];')
         graph.append("}")
         st.graphviz_chart("\n".join(graph))
-    if edges:
-        st.table([{"Sender":names[a],"Receiver":names[b],"Messages":sum(r["source_agent"]==a and r["recipient_agent"]==b for r in routes)} for a,b in edges])
-    else: st.write("No eligible context exchange.")
+        st.caption("Green solid: context routed. Grey dashed: authorized route unused. Blue: data available. Grey node: no data.")
+    st.table([{"Sender":names[a],"Receiver":names[b],"Messages":counts[a,b],"Status":"Used" if counts[a,b] else "Unused"} for a,b in EDGES])
+    st.caption("Context routing and incident association are separate: a recipient can receive context without producing a positive alert.")
+    st.subheader("Ambiguity-aware incident association")
+    accepted_count=sum(len(a) for a,w in links)
+    withheld_count=sum(len(w) for a,w in links)
+    for col,label,value in zip(st.columns(3),["Context messages","Accepted associations","Withheld associations"],[len(routes),accepted_count,withheld_count]):
+        col.metric(label,value)
+    st.write("Link positive alerts only when their token, authorized specialist pair and 300-second window match. Withhold a link if another positive alert from either endpoint specialist shares that token within 300 seconds of either endpoint. Original alerts remain unchanged.")
+    lookup={r["event_id"]:r for r in records} if mode!="Synthetic data evaluation" else {}
+    if lookup:
+        st.table([{"Specialist A":names[lookup[a]["agent"]],"Specialist B":names[lookup[b]["agent"]],"Association":label} for accepted,withheld in links for pairs,label in ((accepted,"Accepted"),(withheld,"Withheld — ambiguous")) for a,b in sorted(pairs)] or [{"Association":"No eligible positive-alert pairs"}])
     if step>=5:
         st.subheader("Simulation results")
         totals=[r["totals"] for r in reports]
