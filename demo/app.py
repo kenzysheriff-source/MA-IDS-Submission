@@ -1,11 +1,13 @@
 """Presentation dashboard for the existing MA-IDS coordination experiments."""
 import sys
+import os
+import json
 import time
 from pathlib import Path
 import streamlit as st
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from ma_ids.experiments.synthetic_multistage_e2e_v1 import DEPLOYMENTS, scripted_pools, construct_cases, evaluate
+from ma_ids.experiments.synthetic_multistage_e2e_v1 import DEPLOYMENTS, evaluate
 from ma_ids.experiments.correlation_ambiguity_ablation_v1 import compare, link_pairs
 
 st.set_page_config(page_title="MA-IDS", layout="wide")
@@ -15,15 +17,36 @@ mode = st.sidebar.radio("Experiment", ["Full system", "Two-agent collaboration",
 names = {"traffic_monitor":"Traffic Monitor", "behavior_analyst":"Behaviour Analyst", "privilege_escalation":"Privilege Escalation", "file_integrity":"File Integrity", "lateral_movement":"Lateral Movement"}
 adapters = dict(zip(names, ["Flow preprocessing", "User activity features", "System-call n-grams", "File event features", "Authentication graph"]))
 models = dict(zip(names, ["DQN","PPO","SAC","DQN","GAT + actor–critic"]))
-pools,_ = scripted_pools()
-cases = construct_cases(pools,42,10)
-if mode == "Synthetic data evaluation":
-    selected = [c for seed in range(42,47) for c in construct_cases(pools,seed,10)]
+@st.cache_data
+def load_archive(directory):
+    root=Path(directory)
+    batches=[]
+    for seed in range(42,47):
+        report=json.loads((root/f"seed_{seed}_report.json").read_text())
+        cases=json.loads((root/f"seed_{seed}_scenarios.json").read_text())
+        if report.get("mode")!="verified_original_frozen_native_scores_validation_recalibrated" or report.get("seed")!=seed:
+            raise ValueError("Original native-score report required")
+        if len(cases)!=70 or any(not c["incident_id"].startswith(f"sim_{seed}_") for c in cases):
+            raise ValueError("Unexpected scenario archive")
+        if evaluate(cases)["totals"]!=report["totals"]:
+            raise ValueError("Saved decisions do not reproduce archived totals")
+        batches.append(cases)
+    metrics=[compare([r for c in b for r in c["records"]],windows=(300,))[0] for b in batches]
+    signature=(sum(m["positive_specialist_alerts_before"] for m in metrics),sum(m["baseline"]["correct"] for m in metrics),sum(m["baseline"]["incorrect"] for m in metrics),sum(m["ambiguity_aware"]["correct"] for m in metrics),sum(m["ambiguity_aware"]["incorrect"] for m in metrics))
+    if signature!=(449,120,44,85,9):
+        raise ValueError("Archive does not match the final reported study")
+    return batches,metrics
+try:
+    archive, historical = load_archive(os.environ.get("MAIDS_RESULTS_DIR",str(Path.home()/"MACS999_project/ma_ids_clean/results/synthetic_multistage_native_v2")))
+except (OSError,ValueError,KeyError,TypeError):
+    st.error("Original evaluation archive unavailable or does not match the final study. Restore the archived results before running the simulation.")
+    st.stop()
+if mode=="Synthetic data evaluation":
+    selected=[c for batch in archive for c in batch]
 else:
-    kind = "full_five" if mode == "Full system" else "partial_two"
-    options = [c for c in cases if c["kind"] == kind]
-    # Select an illustrative existing case with a visible accepted association.
-    selected = [next((c for c in options if link_pairs(c["records"],ambiguity_aware=True)[0]),options[0])]
+    kind="full_five" if mode=="Full system" else "partial_two"
+    options=[c for batch in archive for c in batch if c["kind"]==kind]
+    selected=[options[0]]
 records = [r for c in selected for r in c["records"]]
 if st.session_state.get("mode") != mode:
     st.session_state.update(mode=mode,step=0,running=False)
@@ -36,7 +59,7 @@ if b.button("Pause",disabled=not st.session_state.running,use_container_width=Tr
 if c.button("Reset",use_container_width=True): st.session_state.update(step=0,running=False)
 step=st.session_state.step
 st.progress(step/5,text=steps[step])
-st.caption("Software-flow demonstration using the original scripted test inputs; measured model results are shown separately.")
+st.caption("Replay of original specialist decisions on synthetic scenarios.")
 st.subheader("Network segments and specialist pipeline")
 header=st.columns([1.2,1.2,1.5,1.6,1.3])
 for col,label in zip(header,["Segment","Local dataset","Data adapter","Specialist","Status"]): col.markdown("**"+label+"**")
@@ -76,7 +99,7 @@ if step>=4:
         st.table([{"Sender":names[a],"Receiver":names[b],"Messages":sum(r["source_agent"]==a and r["recipient_agent"]==b for r in routes)} for a,b in edges])
     else: st.write("No eligible context exchange.")
     if step>=5:
-        st.subheader("Demonstration results — scripted inputs")
+        st.subheader("Simulation results — original recorded decisions")
         totals=[r["totals"] for r in reports]
         off=sum(t["positive_specialist_alerts_off"] for t in totals)
         on=sum(t["positive_specialist_alerts_on"] for t in totals)
@@ -92,10 +115,6 @@ if step>=4:
             central = evidence["centralised_DNN"]
             fed = evidence["federated_DQN_no_noise"]
             st.caption("Historical Traffic Monitor comparison • UNSW-NB15 • 82,332 test records • five seeds")
-            with st.expander("Original test evidence"):
-                st.write("evaluation/federation/unsw_centralized_dnn_report.json")
-                st.write("evaluation/federation/unsw_dp_sweep.json")
-                st.write("Audit: scripts/maids_final_scoped_fl_evidence_v1.py")
             st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style=rounded]; local [label="5 local clients"]; aggregate [label="Aggregate model updates"]; global_model [label="Global DQN"]; local -> aggregate -> global_model; }')
             a,b,c=st.columns(3)
             a.metric("Centralized DNN F1",f"{central['f1']:.2%}")
@@ -108,7 +127,7 @@ if step>=4:
             st.table([{"Update noise":r["sigma"],"Mean F1":f"{r['mean_f1']:.2%}","Site-level epsilon bound": "Not accounted" if r["epsilon_upper_bound_values"][0] is None else f"{r['epsilon_upper_bound_values'][0]:.3f}"} for r in evidence["privacy_noise_sweep"]])
             st.write("Noise perturbs model updates. Stronger accounted privacy can reduce detection utility; the measured F1 changes are not monotonic. Epsilon applies to the scoped simulated-site experiment.")
             st.subheader("MA-IDS coordination contribution")
-            st.caption("Source: evaluation/coordination/study_notes.md — separate historical association study, not a centralized detector comparison.")
+            st.caption("separate historical association study, not a centralized detector comparison.")
             st.table([{"Policy":"Baseline","Correct links":120,"Incorrect links":44,"Association precision":"73.17%","Original alerts":449},{"Policy":"MA-IDS ambiguity-aware","Correct links":85,"Incorrect links":9,"Association precision":"90.43%","Original alerts":449}])
             st.success("79.5% fewer incorrect associations, with all 449 original alerts preserved.")
             st.write("The stricter policy withholds ambiguous associations, including 35 correct links. MA-IDS offers distributed data ownership and more reliable incident association, not universal detection superiority.")
@@ -119,7 +138,7 @@ if step>=4:
             metrics=[compare([r for c in batch for r in c["records"]],windows=(300,))[0] for batch in batches]
             st.table([{"Policy":label,"Correct links":sum(m[key]["correct"] for m in metrics),"Incorrect links":sum(m[key]["incorrect"] for m in metrics)} for key,label in [("baseline","Baseline"),("ambiguity_aware","Ambiguity-aware")]])
             st.subheader("Historical native-score evaluation")
-            st.caption("Source: evaluation/coordination/study_notes.md — archived native-score study.")
+            st.caption("archived native-score study.")
             st.metric("Historical scenarios",350)
             st.table([{"Policy":"Baseline","Correct":120,"Incorrect":44,"Precision":"73.17%","Preserved alerts":449},{"Policy":"Ambiguity-aware","Correct":85,"Incorrect":9,"Precision":"90.43%","Preserved alerts":449}])
 if st.session_state.running:
