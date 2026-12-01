@@ -12,12 +12,13 @@ from ma_ids.experiments.synthetic_multistage_e2e_v1 import DEPLOYMENTS, EDGES, e
 from ma_ids.experiments.correlation_ambiguity_ablation_v1 import compare, link_pairs
 
 st.set_page_config(page_title="MA-IDS", layout="wide")
-st.title("MA-IDS | Live Simulation")
+st.title("MA-IDS")
+st.markdown("""<style>.block-container{padding-top:2rem;max-width:1440px} [data-testid="stMetric"]{border:1px solid #64748b55;border-radius:12px;padding:14px} [data-testid="stSidebar"]{border-right:1px solid #64748b55}</style>""",unsafe_allow_html=True)
 st.caption("Multi-Agent Intrusion Detection System")
-mode = st.sidebar.radio("Experiment", ["Full system", "Two-agent collaboration", "Synthetic data evaluation"])
+page = st.sidebar.radio("Workspace", ["Overview","Specialists","Federated learning","Federated security","Incident investigation","Threat hunting","Adaptation","Research evaluation"])
 names = {"traffic_monitor":"Traffic Monitor", "behavior_analyst":"Behaviour Analyst", "privilege_escalation":"Privilege Escalation", "file_integrity":"File Integrity", "lateral_movement":"Lateral Movement"}
 adapters = dict(zip(names, ["Flow preprocessing", "User activity features", "System-call n-grams", "File event features", "Authentication graph"]))
-models = dict(zip(names, ["DQN","PPO","SAC","DQN","GAT + actor–critic"]))
+models = dict(zip(names, ["DQN","PPO","SAC","DQN","GAT + actor-critic"]))
 @st.cache_data
 def load_archive(directory):
     root=Path(directory)
@@ -46,6 +47,112 @@ def association_table(metrics):
         rows.append({"Policy":label,"Correct links":correct,"Incorrect links":incorrect,"Association precision":f"{correct/total:.2%}" if total else "N/A","Original alerts":sum(m["positive_specialist_alerts_after"] for m in metrics)})
     return rows
 
+
+import pandas as pd
+
+def read_report(path):
+    return json.loads((ROOT / path).read_text(encoding="utf-8"))
+
+def metrics(items):
+    for col, (label, value) in zip(st.columns(len(items)), items):
+        col.metric(label, value)
+
+def comparison(rows, index):
+    frame = pd.DataFrame(rows).set_index(index)
+    st.bar_chart(frame)
+    st.dataframe(frame, use_container_width=True)
+
+def research(page):
+    closure = "evaluation/coordination/closure_002/REPORTED_SUMMARY.json"
+    st.header(page)
+    if page == "Overview":
+        metrics([("Specialists", 5), ("Constructed episodes", 350), ("Association precision", "90.43%"), ("Alerts retained", "449/449")])
+        st.graphviz_chart('digraph { rankdir=TB; node [shape=box,style="rounded,filled",fillcolor="#e5edf5",fontcolor="#14283e"]; local [label="Five local network segments"]; agents [label="Native adapters and independent specialists"]; heads [label="Compatible replicas or score-rank heads"]; fl [label="Federated Coordinator"]; context [label="Knowledge and Incident Coordinators"]; output [label="Preserved alerts and incident evidence"]; local -> agents; agents -> heads; heads -> fl; fl -> heads; agents -> context; context -> output; }')
+        st.table([{"Research question":"Detection (RQ1)","Finding":"Mixed performance against conventional baselines"},{"Research question":"Threat hunting (RQ2)","Finding":"704 automatic hunts; no retrieval advantage"},{"Research question":"Federation and privacy (RQ3)","Finding":"Measured utility costs and robust aggregation"},{"Research question":"Adaptation (RQ4)","Finding":"Delayed-label updates reduced F1"},{"Research question":"Collaboration (RQ5)","Finding":"Improved association precision with alerts preserved"}])
+        st.caption("V14, Abstract and Table 4.20")
+    elif page == "Specialists":
+        a = read_report(closure)["source_native"]
+        metrics([("Decisions",a["total_decisions"]),("Original alerts",a["total_alerts"]),("Records per specialist",a["records_per_model"])])
+        st.dataframe([{"Specialist":names[k],"Dataset":DEPLOYMENTS[k][1],"Algorithm":models[k],"Features":n,"Alerts":a["alert_counts"][k]} for k,n in zip(names,[192,8,384,35,44])],hide_index=True,use_container_width=True)
+        chosen=st.selectbox("Specialist",list(names),format_func=lambda k:names[k])
+        st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style=rounded]; data [label="'+DEPLOYMENTS[chosen][1]+'"]; adapter [label="'+adapters[chosen]+'"]; model [label="'+models[chosen]+'"]; out [label="Independent decision"]; data -> adapter -> model -> out; }')
+        st.metric("Alerts in selected cohort",a["alert_counts"][chosen])
+        st.bar_chart(pd.Series({names[k]:v for k,v in a["alert_counts"].items()},name="Alerts"))
+        st.caption("Table 4.1 - source-native reported execution. Alert counts are not accuracy.")
+    elif page == "Federated learning":
+        from scripts.maids_final_scoped_fl_evidence_v1 import evaluate as audit_fl
+        d=audit_fl(ROOT/"evaluation/federation/unsw_centralized_dnn_report.json",ROOT/"evaluation/federation/unsw_dp_sweep.json")
+        view=st.radio("Learning pathway",["Compatible DQN replicas","Compatible detector heads","Privacy"],horizontal=True)
+        if view=="Compatible DQN replicas":
+            st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style=rounded]; local [label="5 local DQN clients"]; agg [label="FedAvg"]; global [label="Shared DQN"]; local -> agg -> global; global -> local [label="Broadcast"]; }')
+            comparison([{"Metric":label,"Centralised DNN":d["centralised_DNN"][k],"Federated DQN":d["federated_DQN_no_noise"][k]} for k,label in [("f1","F1"),("recall","Recall"),("false_positive_rate","FPR"),("pr_auc","PR-AUC")]],"Metric")
+            st.caption("Table 4.5 - different architectures, objectives and operating points.")
+        elif view=="Compatible detector heads":
+            st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style=rounded]; score [label="Frozen specialist score"]; anomaly [label="Isolation Forest score"]; rank [label="Two source-relative ranks"]; head [label="Head: 2 weights + bias"]; avg [label="FedAvg"]; score -> rank; anomaly -> rank; rank -> head -> avg; avg -> head; }')
+            comparison([{"Dataset":"UNSW-NB15","Isolated":.688,"Federated":.642},{"Dataset":"ADFA-LD","Isolated":0.0,"Federated":.065},{"Dataset":"SILRAD","Isolated":.220,"Federated":.214}],"Dataset")
+            st.table([{"Dataset":"CERT r4.2","Isolated":"8/157","Federated":"6/157"},{"Dataset":"LANL","Isolated":"38/48","Federated":"38/48"}])
+            st.caption("Table 4.2 - binary F1 above; known-positive coverage below. Historical reported results.")
+        else:
+            rows=d["privacy_noise_sweep"]
+            selected=st.selectbox("Noise multiplier",[r["sigma"] for r in rows])
+            r=next(r for r in rows if r["sigma"]==selected)
+            eps=r["epsilon_upper_bound_values"][0]
+            metrics([("Noise",selected),("Mean F1",f"{r['mean_f1']:.2%}"),("Conditional site epsilon","Not accounted" if eps is None else f"{eps:.3f}")])
+            st.line_chart(pd.DataFrame([{"Noise":r["sigma"],"F1":r["mean_f1"]} for r in rows]).set_index("Noise"))
+            st.caption("Table 4.10 - conditional privacy accounting, not a system-wide guarantee.")
+    elif page == "Federated security":
+        d=read_report("evaluation/federation/robustness/report.json")
+        n=st.radio("Corrupted clients",[0,1,2],index=2,horizontal=True)
+        rows=pd.DataFrame([{"Clients":r["malicious_clients"],"Method":r["aggregator"],"F1":r["test"]["f1"]} for r in d["results"]])
+        chart=rows.groupby(["Clients","Method"])["F1"].mean().unstack()
+        chart=chart.rename(columns={"fedavg":"FedAvg","median":"Median","trimmed_mean":"Trimmed mean"})
+        metrics([(k,f"{v:.3f}") for k,v in chart.loc[n].items()])
+        for i,col in enumerate(st.columns(5)):
+            with col:
+                with st.container(border=True):
+                    st.write(f"Client {i+1}")
+                    st.write("Corrupted" if i<n else "Honest")
+        st.bar_chart(chart.loc[n])
+        st.line_chart(chart)
+        st.caption("Table 4.11 - one-round sign-flip study; client positions illustrate counts.")
+    elif page == "Threat hunting":
+        d=read_report("evaluation/coordination/offline_hunting_report.json")["results"]
+        seed=st.selectbox("Evaluation cohort",["All seeds",0,1,2,3,4])
+        v=d["methods"] if seed=="All seeds" else next(r for r in d["per_seed"] if r["seed"]==seed)
+        count=d["total_hunt_queries"] if seed=="All seeds" else v["triggers"]
+        metrics([("Automatic hunts",count),("Lookback steps",10),("Items per hunt",3)])
+        st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style=rounded]; alert [label="Specialist alert"]; prior [label="Earlier nonalert observations"]; rank [label="Rank and retrieve"]; alert -> prior -> rank; }')
+        comparison([{"Method":label,"Attack-labelled":v[k]["unique_attack_labeled_evidence_events"],"Benign":v[k]["unique_benign_evidence_events"]} for k,label in [("recency","Recency"),("specialist","Specialist-guided")]],"Method")
+        metrics([(label+" precision",f"{v[k]['unique_evidence_attack_precision']:.2%}") for k,label in [("recency","Recency"),("specialist","Specialist-guided")]])
+        st.caption("Tables 4.8-4.9 - temporal retrospective retrieval; no new detection alerts.")
+    elif page == "Adaptation":
+        d=read_report("evaluation/adaptation/ait_lds_prequential_summary.json")
+        runs=d["runs"]
+        selected=st.selectbox("Configuration",range(len(runs)),format_func=lambda i:runs[i]["label_column"]+" / "+runs[i]["agent"])
+        r=runs[selected]
+        metrics([("Feedback delay",d["feedback_delay"]),("Frozen F1",f"{r['frozen']['f1']:.3f}"),("Adaptive F1",f"{r['adaptive']['f1']:.3f}")])
+        comparison([{"Metric":k.upper(),"Frozen":r["frozen"][k],"Adaptive":r["adaptive"][k]} for k in ["f1","recall","fpr"]],"Metric")
+        st.caption("Table 4.12 - exploratory AIT-LDS delayed-label DQN configurations.")
+    elif page == "Research evaluation":
+        d=read_report(closure)
+        st.write("Coordination policy comparison")
+        st.bar_chart(pd.Series({k.replace("_"," ").title():v["alerts"] for k,v in d["final_four_rule_closure"]["policies"].items()},name="Scenario alerts"))
+        st.caption("Table 4.15 - 200 constructed scenarios; not detection accuracy.")
+        st.write("External compatibility")
+        metrics([("OpTC specialist views",d["optc"]["full_total_views"]),("Compatible original predictions",d["optc"]["frozen_original_predictions"])])
+        st.caption("Table 4.17 - semantic input compatibility gate.")
+        st.write("LANL shared scenario")
+        comparison([{"Model":"Centralised Random Forest","Incident recall":.667},{"Model":"Federated","Incident recall":.133}],"Model")
+        st.caption("Table 4.6 - six test incidents, 100 alerts/day validation budget.")
+
+if page != "Incident investigation":
+    try:
+        research(page)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        st.error("Evaluation evidence unavailable: "+str(exc))
+    st.stop()
+
+mode = st.sidebar.radio("Experiment", ["Full system", "Two-agent collaboration", "Synthetic data evaluation"])
 try:
     archive, historical = load_archive(os.environ.get("MAIDS_RESULTS_DIR",str(Path.home()/"MACS999_project/ma_ids_clean/results/synthetic_multistage_native_v2")))
 except (OSError,ValueError,KeyError,TypeError):
@@ -81,14 +188,14 @@ for agent in names:
         cols[0].write(site.replace("segment_","").title())
         cols[1].write(dataset)
         cols[2].write(adapters[agent])
-        cols[3].write(names[agent]+" · "+models[agent])
-        if not rows: cols[4].caption("⚪ No data / inactive")
+        cols[3].write(names[agent]+" | "+models[agent])
+        if not rows: cols[4].caption("No data / inactive")
         elif step==0: cols[4].caption("Waiting")
-        elif step==1: cols[4].write(f"🔵 {len(rows)} records")
+        elif step==1: cols[4].write(f"{len(rows)} records")
         elif step==2: cols[4].write("🔵 Adapter stage")
-        else: cols[4].write(f"{'🔴' if any(r['decision'] for r in rows) else '🟢'} {sum(r['decision'] for r in rows)} alerts")
+        else: cols[4].write(f"{sum(r['decision'] for r in rows)} alerts")
 if step>=4:
-    st.subheader("Federated knowledge coordination")
+    st.subheader("Knowledge coordination")
     # Evaluate each seed independently, matching the original experiment runner.
     batches = [[c for c in selected if c["incident_id"].startswith(f"sim_{seed}_")] for seed in range(42,47)]
     batches = [b for b in batches if b]
@@ -123,7 +230,7 @@ if step>=4:
     st.write("Link positive alerts only when their token, authorized specialist pair and 300-second window match. Withhold a link if another positive alert from either endpoint specialist shares that token within 300 seconds of either endpoint. Original alerts remain unchanged.")
     lookup={r["event_id"]:r for r in records} if mode!="Synthetic data evaluation" else {}
     if lookup:
-        st.table([{"Specialist A":names[lookup[a]["agent"]],"Specialist B":names[lookup[b]["agent"]],"Association":label} for accepted,withheld in links for pairs,label in ((accepted,"Accepted"),(withheld,"Withheld — ambiguous")) for a,b in sorted(pairs)] or [{"Association":"No eligible positive-alert pairs"}])
+        st.table([{"Specialist A":names[lookup[a]["agent"]],"Specialist B":names[lookup[b]["agent"]],"Association":label} for accepted,withheld in links for pairs,label in ((accepted,"Accepted"),(withheld,"Withheld - ambiguous")) for a,b in sorted(pairs)] or [{"Association":"No eligible positive-alert pairs"}])
     if step>=5:
         st.subheader("Simulation results")
         totals=[r["totals"] for r in reports]
@@ -140,7 +247,7 @@ if step>=4:
             evidence = audit_fl(ROOT/"evaluation/federation/unsw_centralized_dnn_report.json", ROOT/"evaluation/federation/unsw_dp_sweep.json")
             central = evidence["centralised_DNN"]
             fed = evidence["federated_DQN_no_noise"]
-            st.caption("Historical Traffic Monitor comparison • UNSW-NB15 • 82,332 test records • five seeds")
+            st.caption("Historical Traffic Monitor comparison | UNSW-NB15 | 82,332 test records | five seeds")
             st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style=rounded]; local [label="5 local clients"]; aggregate [label="Aggregate model updates"]; global_model [label="Global DQN"]; local -> aggregate -> global_model; }')
             a,b,c=st.columns(3)
             a.metric("Centralized DNN F1",f"{central['f1']:.2%}")
@@ -149,7 +256,7 @@ if step>=4:
             st.table([{"Metric":label,"Centralized DNN":f"{central[k]:.2%}","Federated DQN":f"{fed[k]:.2%}","Better observed result":"Federated" if (fed[k]<central[k] if k=="false_positive_rate" else fed[k]>central[k]) else "Centralized"} for k,label in [("f1","F1"),("recall","Recall"),("false_positive_rate","False positive rate"),("pr_auc","PR-AUC")]])
             st.write("Centralized detection achieved better F1 and fewer false positives. Federated detection achieved higher recall, but flagged more benign traffic. Raw records remain local in the federated design.")
             st.caption("Different model architectures, objectives and decision rules: the F1 reduction cannot be attributed to federation alone.")
-            st.subheader("Privacy–utility trade-off")
+            st.subheader("Privacy-utility trade-off")
             st.table([{"Update noise":r["sigma"],"Mean F1":f"{r['mean_f1']:.2%}","Site-level epsilon bound": "Not accounted" if r["epsilon_upper_bound_values"][0] is None else f"{r['epsilon_upper_bound_values'][0]:.3f}"} for r in evidence["privacy_noise_sweep"]])
             st.write("Noise perturbs model updates. Stronger accounted privacy can reduce detection utility; the measured F1 changes are not monotonic. Epsilon applies to the scoped simulated-site experiment.")
             st.subheader("MA-IDS coordination contribution")
@@ -163,7 +270,7 @@ if step>=4:
             st.write(f"The stricter policy withholds ambiguous associations, including {withheld_correct} correct links. MA-IDS improves association reliability, not universal detection performance.")
         if mode=="Synthetic data evaluation":
             st.subheader("How synthetic scenarios are formed")
-            st.write("Sample source-labelled records → assign synthetic incident identities and timestamps → introduce missing stages, delays and token collisions → compare association policies.")
+            st.write("Sample source-labelled records  ->  assign synthetic incident identities and timestamps  ->  introduce missing stages, delays and token collisions  ->  compare association policies.")
             st.metric("Evaluated scenarios",len(selected))
             metrics=[compare([r for c in batch for r in c["records"]],windows=(300,))[0] for batch in batches]
             st.table(association_table(metrics))
