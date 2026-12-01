@@ -84,7 +84,7 @@ def research(page):
         d=audit_fl(ROOT/"evaluation/federation/unsw_centralized_dnn_report.json",ROOT/"evaluation/federation/unsw_dp_sweep.json")
         view=st.radio("Learning pathway",["Compatible DQN replicas","Compatible detector heads","Privacy"],horizontal=True)
         if view=="Compatible DQN replicas":
-            st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style=rounded]; local [label="5 local DQN clients"]; agg [label="FedAvg"]; global [label="Shared DQN"]; local -> agg -> global; global -> local [label="Broadcast"]; }')
+            st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style=rounded]; local [label="5 local DQN clients"]; agg [label="FedAvg"]; shared [label="Shared DQN"]; local -> agg -> shared; shared -> local [label="Broadcast"]; }')
             comparison([{"Metric":label,"Centralised DNN":d["centralised_DNN"][k],"Federated DQN":d["federated_DQN_no_noise"][k]} for k,label in [("f1","F1"),("recall","Recall"),("false_positive_rate","FPR"),("pr_auc","PR-AUC")]],"Metric")
             st.caption("Table 4.5 - different architectures, objectives and operating points.")
         elif view=="Compatible detector heads":
@@ -192,7 +192,7 @@ for agent in names:
         if not rows: cols[4].caption("No data / inactive")
         elif step==0: cols[4].caption("Waiting")
         elif step==1: cols[4].write(f"{len(rows)} records")
-        elif step==2: cols[4].write("🔵 Adapter stage")
+        elif step==2: cols[4].write("Adapter stage")
         else: cols[4].write(f"{sum(r['decision'] for r in rows)} alerts")
 if step>=4:
     st.subheader("Knowledge coordination")
@@ -232,7 +232,7 @@ if step>=4:
     if lookup:
         st.table([{"Specialist A":names[lookup[a]["agent"]],"Specialist B":names[lookup[b]["agent"]],"Association":label} for accepted,withheld in links for pairs,label in ((accepted,"Accepted"),(withheld,"Withheld - ambiguous")) for a,b in sorted(pairs)] or [{"Association":"No eligible positive-alert pairs"}])
     if step>=5:
-        st.subheader("Simulation results")
+        st.subheader("Results")
         totals=[r["totals"] for r in reports]
         off=sum(t["positive_specialist_alerts_off"] for t in totals)
         on=sum(t["positive_specialist_alerts_on"] for t in totals)
@@ -269,7 +269,7 @@ if step>=4:
             withheld_correct=sum(m["abstained_correct"] for m in historical)
             st.write(f"The stricter policy withholds ambiguous associations, including {withheld_correct} correct links. MA-IDS improves association reliability, not universal detection performance.")
         if mode=="Synthetic data evaluation":
-            st.subheader("How synthetic scenarios are formed")
+            st.subheader("Scenario construction")
             st.write("Sample source-labelled records  ->  assign synthetic incident identities and timestamps  ->  introduce missing stages, delays and token collisions  ->  compare association policies.")
             st.metric("Evaluated scenarios",len(selected))
             metrics=[compare([r for c in batch for r in c["records"]],windows=(300,))[0] for batch in batches]
