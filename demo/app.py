@@ -66,10 +66,13 @@ def research(page):
     closure = "evaluation/coordination/closure_002/REPORTED_SUMMARY.json"
     st.header(page)
     if page == "Overview":
-        metrics([("Specialists", 5), ("Constructed episodes", 350), ("Association precision", "90.43%"), ("Alerts retained", "449/449")])
+        native = read_report(closure)["source_native"]
+        metrics([("Specialists", native["models_scored"]), ("Primary datasets", 5), ("Network segments", 5)])
+        metrics([("Native decisions", native["total_decisions"]), ("Native alerts", native["total_alerts"]), ("Research questions", 5)])
+        st.caption("Native execution: separate source-specific cohorts; alert counts are not accuracy.")
         st.graphviz_chart('digraph { rankdir=TB; node [shape=box,style="rounded,filled",fillcolor="#e5edf5",fontcolor="#14283e"]; local [label="Five local network segments"]; agents [label="Native adapters and independent specialists"]; heads [label="Compatible replicas or score-rank heads"]; fl [label="Federated Coordinator"]; context [label="Knowledge and Incident Coordinators"]; output [label="Preserved alerts and incident evidence"]; local -> agents; agents -> heads; heads -> fl; fl -> heads; agents -> context; context -> output; }')
-        st.table([{"Research question":"Detection (RQ1)","Finding":"Mixed performance against conventional baselines"},{"Research question":"Threat hunting (RQ2)","Finding":"704 automatic hunts; no retrieval advantage"},{"Research question":"Federation and privacy (RQ3)","Finding":"Measured utility costs and robust aggregation"},{"Research question":"Adaptation (RQ4)","Finding":"Delayed-label updates reduced F1"},{"Research question":"Collaboration (RQ5)","Finding":"Improved association precision with alerts preserved"}])
-        st.caption("V14, Abstract and Table 4.20")
+        st.table([{"Research question":"Detection (RQ1)","Finding":"Mixed performance against conventional baselines"},{"Research question":"Threat hunting (RQ2)","Finding":"Automatic retrospective evidence retrieval"},{"Research question":"Federation and privacy (RQ3)","Finding":"Measured utility costs and robust aggregation"},{"Research question":"Adaptation (RQ4)","Finding":"Delayed-label updates reduced F1"},{"Research question":"Collaboration (RQ5)","Finding":"Permissioned context exchange and incident association"}])
+        st.caption("V14 research scope and native execution summary")
     elif page == "Specialists":
         a = read_report(closure)["source_native"]
         metrics([("Decisions",a["total_decisions"]),("Original alerts",a["total_alerts"]),("Records per specialist",a["records_per_model"])])
@@ -259,21 +262,21 @@ if step>=4:
             st.subheader("Privacy-utility trade-off")
             st.table([{"Update noise":r["sigma"],"Mean F1":f"{r['mean_f1']:.2%}","Site-level epsilon bound": "Not accounted" if r["epsilon_upper_bound_values"][0] is None else f"{r['epsilon_upper_bound_values'][0]:.3f}"} for r in evidence["privacy_noise_sweep"]])
             st.write("Noise perturbs model updates. Stronger accounted privacy can reduce detection utility; the measured F1 changes are not monotonic. Epsilon applies to the scoped simulated-site experiment.")
-            st.subheader("MA-IDS coordination contribution")
-            st.caption("Separate incident association evaluation")
-            st.table(association_table(historical))
-            baseline_bad=sum(m["baseline"]["incorrect"] for m in historical)
-            candidate_bad=sum(m["ambiguity_aware"]["incorrect"] for m in historical)
-            preserved=sum(m["positive_specialist_alerts_after"] for m in historical)
-            st.success(f"{(baseline_bad-candidate_bad)/baseline_bad:.1%} fewer incorrect associations, with all {preserved} original alerts preserved.")
-            withheld_correct=sum(m["abstained_correct"] for m in historical)
-            st.write(f"The stricter policy withholds ambiguous associations, including {withheld_correct} correct links. MA-IDS improves association reliability, not universal detection performance.")
         if mode=="Synthetic data evaluation":
             st.subheader("Scenario construction")
             st.write("Sample source-labelled records  ->  assign synthetic incident identities and timestamps  ->  introduce missing stages, delays and token collisions  ->  compare association policies.")
             st.metric("Evaluated scenarios",len(selected))
             metrics=[compare([r for c in batch for r in c["records"]],windows=(300,))[0] for batch in batches]
             st.table(association_table(metrics))
+            baseline_bad=sum(m["baseline"]["incorrect"] for m in metrics)
+            candidate_bad=sum(m["ambiguity_aware"]["incorrect"] for m in metrics)
+            preserved=sum(m["positive_specialist_alerts_after"] for m in metrics)
+            withheld_correct=sum(m["abstained_correct"] for m in metrics)
+            baseline_correct=sum(m["baseline"]["correct"] for m in metrics)
+            candidate_correct=sum(m["ambiguity_aware"]["correct"] for m in metrics)
+            for col,label,value in zip(st.columns(3),["Association precision","Original alerts retained","Incorrect links reduced"],[f"{candidate_correct/(candidate_correct+candidate_bad):.2%}",f"{preserved}/{preserved}",f"{(baseline_bad-candidate_bad)/baseline_bad:.2%}"]):
+                col.metric(label,value)
+            st.write(f"Baseline precision: {baseline_correct/(baseline_correct+baseline_bad):.2%}. Correct links withheld: {withheld_correct}.")
 if st.session_state.running:
     if step>=5:
         st.session_state.running=False
