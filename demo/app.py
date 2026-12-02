@@ -16,7 +16,7 @@ st.set_page_config(page_title="MA-IDS", layout="wide")
 st.title("MA-IDS")
 st.markdown("""<style>.block-container{padding-top:2rem;max-width:1440px} [data-testid="stMetric"]{border:1px solid #64748b55;border-radius:12px;padding:14px} [data-testid="stSidebar"]{border-right:1px solid #64748b55}</style>""",unsafe_allow_html=True)
 st.caption("Multi-Agent Intrusion Detection System")
-page = st.sidebar.radio("Workspace", ["Overview","Specialists","Federated learning","Federated security","Incident investigation","Threat hunting","Adaptation","Research evaluation"])
+page = st.sidebar.radio("Workspace", ["Overview","Specialists","Federated learning","Federated security","Incident investigation","Threat hunting","Adaptation","Additional research evaluations"])
 names = {"traffic_monitor":"Traffic Monitor", "behavior_analyst":"Behaviour Analyst", "privilege_escalation":"Privilege Escalation", "file_integrity":"File Integrity", "lateral_movement":"Lateral Movement"}
 adapters = dict(zip(names, ["Flow preprocessing", "User activity features", "System-call n-grams", "File event features", "Authentication graph"]))
 models = dict(zip(names, ["DQN","PPO","SAC","DQN","GAT + actor-critic"]))
@@ -177,7 +177,7 @@ def research(page):
         metrics([("Feedback delay",d["feedback_delay"]),("Frozen F1",f"{r['frozen']['f1']:.3f}"),("Adaptive F1",f"{r['adaptive']['f1']:.3f}")])
         comparison([{"Metric":k.upper(),"Frozen":r["frozen"][k],"Adaptive":r["adaptive"][k]} for k in ["f1","recall","fpr"]],"Metric")
         st.caption("Table 4.12 - exploratory AIT-LDS delayed-label DQN configurations.")
-    elif page == "Research evaluation":
+    elif page == "Additional research evaluations":
         d=read_report(closure)
         st.write("Coordination policy comparison")
         st.bar_chart(pd.Series({k.replace("_"," ").title():v["alerts"] for k,v in d["final_four_rule_closure"]["policies"].items()},name="Scenario alerts"))
