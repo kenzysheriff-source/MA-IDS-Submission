@@ -38,7 +38,7 @@ st.markdown("""<style>
 </style>""", unsafe_allow_html=True)
 
 EXPERIMENT_PAGES = {f"{e.key} · {e.title}": e for e in EXPERIMENTS}
-PAGES = (["Overview", "Evidence integrity"] + list(EXPERIMENT_PAGES)
+PAGES = (["Overview"] + list(EXPERIMENT_PAGES)
          + ["Research-question answers", "Live coordination console", "Additional research evaluations"])
 
 st.sidebar.title("MA-IDS")
@@ -392,16 +392,6 @@ def overview():
         "- Several test sets were inspected during development, so benchmark comparisons are exploratory.")
 
 
-def integrity_page():
-    st.title("Evidence integrity")
-    st.write("SHA-256 verification of archived experimental evidence.")
-    rows = ev.integrity_report()
-    ok = all(r["verified"] for r in rows)
-    (st.success if ok else st.error)(f"{sum(r['verified'] for r in rows)} of {len(rows)} checks passed.")
-    st.dataframe(pd.DataFrame([{"Evidence": r["file"], "Verified": "yes" if r["verified"] else "NO",
-                                "Declared status / schema": r["declared_status"] or "",
-                                "Recorded SHA-256": r["recorded"]} for r in rows]),
-                 hide_index=True, width="stretch")
 
 
 # Thesis Table 5.2 (answers) and Table 5.3 (hypothesis verdicts), restated.
@@ -622,8 +612,6 @@ def console():
 try:
     if page == "Overview":
         overview()
-    elif page == "Evidence integrity":
-        integrity_page()
     elif page in EXPERIMENT_PAGES:
         experiment_page(EXPERIMENT_PAGES[page])
     elif page == "Research-question answers":
