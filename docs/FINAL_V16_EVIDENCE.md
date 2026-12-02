@@ -21,5 +21,3 @@ Native binary metrics pool 11,340 records from UNSW, ADFA and SILRAD; CERT and L
 Final local report: `results/final_end_to_end_v1/report.json`
 SHA-256: `3cae892851a409a9e0e53bf3ea08460906cfa38282d225e56f15cebe4a166fe4`
 Prior integrated report SHA-256: `2f4cefaab3efb07c0d21c7b55920cacb4546f238f1d3ab058ea1ba4a7da5a034`
-
-The full local reports must be archived separately; this summary is not a substitute for the original bytes. The final noise outcomes should be preserved rather than rerun for favourable results. No live deployment or verified five-modality real-world incident benchmark.
