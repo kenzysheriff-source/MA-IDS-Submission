@@ -179,7 +179,9 @@ if mode == "Two-agent collaboration":
     st.caption("Only Traffic Monitor and Lateral Movement participate; other specialists abstain.")
 else:
     st.caption("Constructed incident relationships; original specialist predictions remain fixed.")
-archive_default = Path.home()/"MACS999_project/ma_ids_clean/results/synthetic_multistage_native_v2"
+archive_default = ROOT/"evaluation/coordination/native_multistage"
+if not archive_default.is_dir():
+    archive_default = Path.home()/"MACS999_project/ma_ids_clean/results/synthetic_multistage_native_v2"
 archive_directory = st.sidebar.text_input("Local archived evidence directory", value=os.environ.get("MAIDS_RESULTS_DIR",str(archive_default)))
 st.sidebar.caption("Optional for recorded summaries; required for scenario recomputation.")
 try:
