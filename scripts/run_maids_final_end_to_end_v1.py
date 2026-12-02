@@ -4,6 +4,7 @@ import copy
 import hashlib
 import itertools
 import math
+import secrets
 import json
 from pathlib import Path
 from collections import Counter
@@ -24,7 +25,7 @@ EPSILONS = (1.0, 3.0, 8.0)
 DP_ARMS = tuple(f"federated_site_noise_eps{int(e)}" for e in EPSILONS)
 ARMS = HISTORICAL_ARMS + (CENTRAL,) + DP_ARMS
 DELTA = 1e-5
-NOISE_SEED = 20261202
+
 
 def require(condition, message):
     if not condition:
@@ -40,7 +41,7 @@ def fit_new_heads(clients, rounds):
     """Central control of the same role-weighted binary/PU objective.
     Simulated site-replacement Gaussian mechanism: public fixed weights,
     clipped gradient bound 2, sensitivity 4*max(weight), trusted coordinator.
-    Fixed public RNG seeds are for reproducibility, NOT a private release.
+    OS-backed randomness is used; the complete evaluation is NOT a private release.
     """
     names = tuple(AGENTS)
     q = np.sqrt([len(clients[n]["Y"]["train"]) for n in names])
@@ -68,16 +69,16 @@ def fit_new_heads(clients, rounds):
         rho = (math.sqrt(math.log(1/DELTA)+eps)-math.sqrt(math.log(1/DELTA)))**2
         multiplier = math.sqrt(rounds/(2*rho))
         std = sensitivity*multiplier
-        rng = np.random.default_rng(NOISE_SEED+i)
+        rng = secrets.SystemRandom()
         w = start.copy()
         for _ in range(rounds):
-            w = step(w,aggregate(w)+rng.normal(0.,std,size=3))
+            w = step(w,aggregate(w)+np.array([rng.normalvariate(0.,std) for _ in range(3)]))
         heads[arm] = w
         total_rho += rho
         ledger[arm] = dict(target_ideal_epsilon=eps, delta=DELTA, rho=rho,
             gaussian_std_on_aggregate_gradient=std, sensitivity=sensitivity,
             noise_multiplier=multiplier, rounds=rounds,
-            public_simulation_seed=NOISE_SEED+i)
+            randomness="OS-backed independent draws; noise seed not exported")
     return heads, dict(
         status="SIMULATED_GAUSSIAN_SITE_REPLACEMENT_NOT_A_PRIVATE_RELEASE",
         adjacency="replace one entire prepared client contribution; fixed roster and public fixed weights",
@@ -85,7 +86,7 @@ def fit_new_heads(clients, rounds):
         sensitivity=sensitivity, learning_rate=rate, rounds=rounds,
         central_objective="joint role-weighted binary balanced BCE and PU contrastive surrogate; central gradient then projection; original FedAvg projects local steps then averages",
         mechanism="weighted clipped site gradients plus Gaussian noise at a trusted aggregator, projection as postprocessing",
-        limitations=["Public deterministic simulation seeds do not provide a DP guarantee.",
+        limitations=["Floating-point Gaussian sampling is an experimental implementation, not an audited DP library.",
             "Ideal accounting applies only to head releases with independent secret Gaussian noise and fixed public weights/roster.",
             "Feature preparation, local validation thresholds, source metrics and episode reports are not claimed DP.",
             "No secure aggregation, raw-record privacy guarantee or private deployment is demonstrated.",
@@ -135,6 +136,7 @@ def main():
     manifest, old = load(a.manifest), load(a.head_report)
     require(old["five_agent_fl_training_complete"] and old["personalized_training_complete"], "Incomplete head study")
     prior = load(a.prior_report)
+    require(sha(a.prior_report)=="2f4cefaab3efb07c0d21c7b55920cacb4546f238f1d3ab058ea1ba4a7da5a034", "Prior verified report hash mismatch")
     require(prior["schema"]=="maids_integrated_saved_heads_coordination_v1", "Unexpected prior report")
     require(prior["manifest_sha256"]==sha(a.manifest) and prior["head_report_sha256"]==sha(a.head_report), "Prior lineage mismatch")
     rows = source_records(manifest)
