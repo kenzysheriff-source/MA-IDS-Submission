@@ -2,6 +2,7 @@
 import sys
 import os
 import json
+import hashlib
 import time
 from collections import Counter
 from pathlib import Path
@@ -62,6 +63,33 @@ def comparison(rows, index):
     st.bar_chart(frame)
     st.dataframe(frame, use_container_width=True)
 
+LABELS = {"original_frozen_RL":"Original RL","isolated_two_feature_head":"Isolated head","federated_two_feature_head":"Federated head","isolated_matched_updates_head":"Matched isolated","personalized_fedavg_head":"Personalised FL","centralized_joint_head":"Central joint","federated_site_noise_eps1":"Noise ε=1","federated_site_noise_eps3":"Noise ε=3","federated_site_noise_eps8":"Noise ε=8"}
+
+@st.cache_data
+def final_evidence():
+    raw=(ROOT/"evaluation/final_v16/end_to_end_report.json").read_bytes()
+    if hashlib.sha256(raw).hexdigest()!="3cae892851a409a9e0e53bf3ea08460906cfa38282d225e56f15cebe4a166fe4":
+        raise ValueError("Final V16 evidence hash mismatch")
+    d=json.loads(raw)
+    if d["schema"]!="maids_final_end_to_end_v1" or not d["prior_five_arms_reproduced"] or set(d["arms"])!=set(LABELS):
+        raise ValueError("Unexpected final V16 evidence")
+    return d
+
+def show_native(d):
+    st.dataframe([{"Configuration":LABELS[k],"Accuracy":f"{v['accuracy']:.2%}","F1":f"{v['f1']:.3f}","FPR":f"{v['fpr']:.2%}"} for k,v in d["binary_native_micro_summary"].items()],hide_index=True,use_container_width=True)
+    st.caption("11,340 binary-labelled records (UNSW, ADFA-LD, SILRAD). CERT and LANL contribute to learning but are excluded from binary accuracy.")
+
+def show_integrated(d):
+    st.subheader("Integrated detection and incident association")
+    st.caption("Nine configurations; identical 350 constructed episodes. Archived results, not live training.")
+    chosen=st.selectbox("Detection configuration",list(LABELS),format_func=lambda k:LABELS[k])
+    t=d["arms"][chosen]["totals"]
+    metrics([("Attack episodes with alerts",f"{t['attack_episodes_with_alert']}/300"),("Benign episodes flagged",f"{t['benign_episodes_with_alert']}/50"),("Alerts preserved",f"{t['alerts_after']}/{t['alerts']}")])
+    def pct(x): return "Undefined" if x is None else f"{x:.2%}"
+    st.dataframe([{"Policy":"Baseline","Correct links":t["baseline_correct"],"Incorrect links":t["baseline_incorrect"],"Precision":pct(t["baseline_precision"])},{"Policy":"Ambiguity-aware","Correct links":t["strict_correct"],"Incorrect links":t["strict_incorrect"],"Precision":pct(t["strict_precision"])}],hide_index=True)
+    st.dataframe([{"Configuration":LABELS[k],"Episode accuracy":pct(v["totals"]["constructed_episode_accuracy"]),"Attack coverage":f"{v['totals']['attack_episodes_with_alert']}/300","Alerts":v["totals"]["alerts"],"Baseline precision":pct(v["totals"]["baseline_precision"]),"Strict precision":pct(v["totals"]["strict_precision"]),"Strict correct":v["totals"]["strict_correct"],"Strict incorrect":v["totals"]["strict_incorrect"]} for k,v in d["arms"].items()],hide_index=True,use_container_width=True)
+    st.caption("Each configuration retains its own alerts; the heads may change which events alert. Constructed episode accuracy is not real-world incident accuracy. Zero alerts means undefined association precision.")
+
 def research(page):
     closure = "evaluation/coordination/closure_002/REPORTED_SUMMARY.json"
     st.header(page)
@@ -72,7 +100,7 @@ def research(page):
         st.caption("Native execution: separate source-specific cohorts; alert counts are not accuracy.")
         st.graphviz_chart('digraph { rankdir=TB; node [shape=box,style="rounded,filled",fillcolor="#e5edf5",fontcolor="#14283e"]; local [label="Five local network segments"]; agents [label="Native adapters and independent specialists"]; heads [label="Compatible replicas or score-rank heads"]; fl [label="Federated Coordinator"]; context [label="Knowledge and Incident Coordinators"]; output [label="Preserved alerts and incident evidence"]; local -> agents; agents -> heads; heads -> fl; fl -> heads; agents -> context; context -> output; }')
         st.table([{"Research question":"Detection (RQ1)","Finding":"Mixed performance against conventional baselines"},{"Research question":"Threat hunting (RQ2)","Finding":"Automatic retrospective evidence retrieval"},{"Research question":"Federation and privacy (RQ3)","Finding":"Measured utility costs and robust aggregation"},{"Research question":"Adaptation (RQ4)","Finding":"Delayed-label updates reduced F1"},{"Research question":"Collaboration (RQ5)","Finding":"Permissioned context exchange and incident association"}])
-        st.caption("V14 research scope and native execution summary")
+        st.caption("V16 research scope and native execution summary")
     elif page == "Specialists":
         a = read_report(closure)["source_native"]
         metrics([("Decisions",a["total_decisions"]),("Original alerts",a["total_alerts"]),("Records per specialist",a["records_per_model"])])
@@ -85,16 +113,28 @@ def research(page):
     elif page == "Federated learning":
         from scripts.maids_final_scoped_fl_evidence_v1 import evaluate as audit_fl
         d=audit_fl(ROOT/"evaluation/federation/unsw_centralized_dnn_report.json",ROOT/"evaluation/federation/unsw_dp_sweep.json")
-        view=st.radio("Learning pathway",["Compatible DQN replicas","Compatible detector heads","Privacy"],horizontal=True)
+        view=st.radio("Learning pathway",["Five specialist heads","Compatible DQN replicas","Traffic Monitor privacy"],horizontal=True)
         if view=="Compatible DQN replicas":
             st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style=rounded]; local [label="5 local DQN clients"]; agg [label="FedAvg"]; shared [label="Shared DQN"]; local -> agg -> shared; shared -> local [label="Broadcast"]; }')
             comparison([{"Metric":label,"Centralised DNN":d["centralised_DNN"][k],"Federated DQN":d["federated_DQN_no_noise"][k]} for k,label in [("f1","F1"),("recall","Recall"),("false_positive_rate","FPR"),("pr_auc","PR-AUC")]],"Metric")
             st.caption("Table 4.5 - different architectures, objectives and operating points.")
-        elif view=="Compatible detector heads":
+        elif view=="Five specialist heads":
             st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style=rounded]; score [label="Frozen specialist score"]; anomaly [label="Isolation Forest score"]; rank [label="Two source-relative ranks"]; head [label="Head: 2 weights + bias"]; avg [label="FedAvg"]; score -> rank; anomaly -> rank; rank -> head -> avg; avg -> head; }')
-            comparison([{"Dataset":"UNSW-NB15","Isolated":.688,"Federated":.642},{"Dataset":"ADFA-LD","Isolated":0.0,"Federated":.065},{"Dataset":"SILRAD","Isolated":.220,"Federated":.214}],"Dataset")
-            st.table([{"Dataset":"CERT r4.2","Isolated":"8/157","Federated":"6/157"},{"Dataset":"LANL","Isolated":"38/48","Federated":"38/48"}])
-            st.caption("Table 4.2 - binary F1 above; known-positive coverage below. Historical reported results.")
+            final=final_evidence()
+            for col,(key,label) in zip(st.columns(5),names.items()):
+                with col:
+                    st.write(label)
+                    st.caption(models[key]+" | local rank inputs")
+            metrics([("Participating roles",5),("Shared parameters",3),("Training rounds",80)])
+            st.subheader("Native benchmark comparison")
+            show_native(final)
+            st.caption("The five frozen RL models retain their original parameters. Only the common head is federated.")
+            st.subheader("Matched central and federated heads")
+            st.dataframe([{ "Training":LABELS[k], "Native accuracy":f"{final['binary_native_micro_summary'][k]['accuracy']:.2%}", "Native F1":f"{final['binary_native_micro_summary'][k]['f1']:.3f}"} for k in ("centralized_joint_head","federated_two_feature_head")],hide_index=True)
+            st.caption("Identical observed performance under the evaluated one-step weighted objective; not formal equivalence.")
+            st.subheader("Five-role Gaussian site-noise simulation")
+            st.dataframe([{"Ideal epsilon target":e,"Native accuracy":f"{final['binary_native_micro_summary'][k]['accuracy']:.2%}","Native F1":f"{final['binary_native_micro_summary'][k]['f1']:.3f}","Aggregate noise SD":f"{final['privacy_simulation']['arms'][k]['gaussian_std_on_aggregate_gradient']:.3f}"} for e,k in [(i,f"federated_site_noise_eps{i}") for i in (1,3,8)]],hide_index=True)
+            st.caption("One noise realization per setting; conditional site-level accounting only. No audited private release.")
         else:
             rows=d["privacy_noise_sweep"]
             selected=st.selectbox("Noise multiplier",[r["sigma"] for r in rows])
@@ -104,6 +144,7 @@ def research(page):
             st.line_chart(pd.DataFrame([{"Noise":r["sigma"],"F1":r["mean_f1"]} for r in rows]).set_index("Noise"))
             st.caption("Table 4.10 - conditional privacy accounting, not a system-wide guarantee.")
     elif page == "Federated security":
+        st.caption("Compatible Traffic Monitor replicas only; not heterogeneous specialist corruption testing.")
         d=read_report("evaluation/federation/robustness/report.json")
         n=st.radio("Corrupted clients",[0,1,2],index=2,horizontal=True)
         rows=pd.DataFrame([{"Clients":r["malicious_clients"],"Method":r["aggregator"],"F1":r["test"]["f1"]} for r in d["results"]])
@@ -168,6 +209,12 @@ else:
     options=[c for batch in archive for c in batch if c["kind"]==kind]
     selected=[options[0]]
 records = [r for c in selected for r in c["records"]]
+if mode=="Synthetic data evaluation":
+    with st.expander("V16 integrated nine-configuration results",expanded=False):
+        try:
+            show_integrated(final_evidence())
+        except (OSError,ValueError,KeyError,TypeError) as exc:
+            st.error(str(exc))
 if st.session_state.get("mode") != mode or "step" not in st.session_state or "running" not in st.session_state:
     st.session_state.update(mode=mode,step=0,running=False)
 steps = ["Ready","Receive data","Data adapter","Specialist decisions","Knowledge coordination","Results"]
