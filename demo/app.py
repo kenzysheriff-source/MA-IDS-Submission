@@ -39,13 +39,13 @@ st.markdown("""<style>
 
 EXPERIMENT_PAGES = {f"{e.key} · {e.title}": e for e in EXPERIMENTS}
 PAGES = (["Overview"] + list(EXPERIMENT_PAGES)
-         + ["Research-question answers", "Live coordination console", "Additional research evaluations"])
+         + ["Research findings", "Live demonstration", "Additional evaluations"])
 
 st.sidebar.title("MA-IDS")
-st.sidebar.caption("Federated multi-agent RL intrusion detection · MACS999 thesis demonstration")
+st.sidebar.caption("Multi-Agent Intrusion Detection System")
 page = st.sidebar.radio("Navigate", PAGES, label_visibility="collapsed")
 st.sidebar.divider()
-st.sidebar.caption("Experimental results and coordination")
+
 
 
 def badges(*items):
@@ -322,11 +322,18 @@ def thesis_only(key):
 
 # ------------------------------------------------------------------ pages
 
+def evidence_label(value):
+    return (value.replace(ev.REPOSITORY, "Verified experimental results")
+            .replace(ev.TRANSCRIBED, "Reported summary")
+            .replace(ev.SOFTWARE + " on frozen synthetic scores", "Controlled simulation (fixed synthetic scores)")
+            .replace(ev.SOFTWARE, "Software validation"))
+
+
 def experiment_page(e):
     st.title(f"{e.key} · {e.title}")
-    badges(*[("rq", rq) for rq in e.rqs], ("ref", e.thesis_ref), ("cls", e.evidence_class))
-    tabs = st.tabs(["Question and design", "Results", "Interpretation and limits", "Provenance"])
-    with tabs[0]:
+    st.caption(f"{', '.join(e.rqs)} · {e.thesis_ref}")
+    tabs = st.tabs(["Results", "Methodology", "Findings and limitations", "Evidence sources"])
+    with tabs[1]:
         for rq in e.rqs:
             st.markdown(f"**{rq}.** {RQS[rq]}")
         st.markdown(f"**Experiment question.** {e.question}")
@@ -334,7 +341,7 @@ def experiment_page(e):
         st.markdown("\n".join(f"- {x}" for x in e.design))
         st.markdown("**Measures**")
         st.markdown("\n".join(f"- {x}" for x in e.measures))
-    with tabs[1]:
+    with tabs[0]:
         VIEWS[e.key]()
     with tabs[2]:
         st.markdown("**Findings**")
@@ -345,16 +352,16 @@ def experiment_page(e):
             st.markdown("**Limitations and threats to validity**")
             st.markdown("\n".join(f"- {x}" for x in lims))
     with tabs[3]:
+        st.caption(evidence_label(e.evidence_class))
         digests = ev.expected_digests()
         st.dataframe(pd.DataFrame([{"Evidence file": f"evaluation/{f}", "SHA-256 (verified)": digests[f]}
                                    for f in e.files]), hide_index=True, width="stretch")
-        st.caption("Evidence verified using SHA-256.")
+        st.caption("SHA-256 integrity checks verify the bundled files, not independent replication.")
 
 
 def overview():
-    st.title("MA-IDS — Multi-Agent Intrusion Detection System")
-    st.caption("Master's thesis demonstration · five RL specialists · compatible federated learning · "
-               "evidence-aware coordination")
+    st.title("MA-IDS")
+    st.caption("Five specialists · compatible federated learning · incident coordination")
     st.markdown(f"> {CENTRAL_QUESTION}")
     n = ev.native_execution()
     integrity = ev.integrity_report()
@@ -381,14 +388,18 @@ def overview():
         st.caption("Architecture specification (thesis Table 4.1).")
     st.subheader("Experiment map")
     st.dataframe(pd.DataFrame([{"ID": e.key, "Experiment": e.title, "RQ": ", ".join(e.rqs),
-                                "Thesis": e.thesis_ref, "Evidence class": e.evidence_class}
+                                "Thesis": e.thesis_ref, "Evidence type": evidence_label(e.evidence_class)}
                                for e in EXPERIMENTS]), hide_index=True, width="stretch")
-    st.subheader("How to read the evidence")
+    with st.expander("Evidence types and evaluation scope"):
+        evidence_legend()
+
+
+def evidence_legend():
     st.markdown(
-        f"- **{ev.REPOSITORY}** — machine-generated report bundled here; values recomputed from per-run records where available.\n"
-        f"- **{ev.TRANSCRIBED}** — numerical summary of recorded run output; not raw exports.\n"
-        f"- **{ev.SOFTWARE}** — tests that the software behaves as designed; not detection accuracy.\n"
-        f"- **{ev.THESIS_ONLY_CLASS}** — shown separately on *Additional research evaluations*.\n"
+        f"- **{evidence_label(ev.REPOSITORY)}** — machine-generated report bundled here; values recomputed from per-run records where available.\n"
+        f"- **{evidence_label(ev.TRANSCRIBED)}** — numerical summary of recorded run output; not raw exports.\n"
+        f"- **{evidence_label(ev.SOFTWARE)}** — tests that the software behaves as designed; not detection accuracy.\n"
+        f"- **{ev.THESIS_ONLY_CLASS}** — shown separately on *Additional evaluations*.\n"
         "- Several test sets were inspected during development, so benchmark comparisons are exploratory.")
 
 
@@ -426,7 +437,7 @@ ANSWERS = {
 
 
 def answers_page():
-    st.title("Research-question answers")
+    st.title("Research findings")
     st.markdown(f"> {CENTRAL_QUESTION}")
     st.caption("Thesis Tables 5.2–5.3 · exploratory findings")
     by_key = {e.key: e for e in EXPERIMENTS}
@@ -442,7 +453,7 @@ def answers_page():
 
 
 def not_here_page():
-    st.title("Additional research evaluations")
+    st.title("Additional evaluations")
     st.write("Historical thesis results — source reports not bundled.")
     for key, title in (("lanl_shared", "LANL shared scenario (RQ1, RQ3)"),
                        ("sequential", "Sequential defence simulators (RQ4)"),
@@ -497,8 +508,8 @@ def scripted_batches(seeds, repeats):
 
 
 def console():
-    st.title("Live coordination console")
-    st.write("Step through specialist decisions, context routing and incident association.")
+    st.title("Live demonstration")
+    st.caption("Specialist decisions, context routing and incident association")
     archive_dir = os.environ.get("MAIDS_RESULTS_DIR", str(Path.home() / "MACS999_project/ma_ids_clean/results/synthetic_multistage_native_v2"))
     archive_ok = True
     try:
@@ -514,7 +525,7 @@ def console():
     if source == "Illustrative simulation":
         batch = scripted_batches((seed,), 10)[0]
     else:
-        st.success("Archived replay — original specialist decisions.")
+        st.caption("Using verified archived specialist decisions.")
         batch = archive[seed - 42]
     if not archive_ok:
         with st.expander("Archived replay setup"):
@@ -614,9 +625,9 @@ try:
         overview()
     elif page in EXPERIMENT_PAGES:
         experiment_page(EXPERIMENT_PAGES[page])
-    elif page == "Research-question answers":
+    elif page == "Research findings":
         answers_page()
-    elif page == "Live coordination console":
+    elif page == "Live demonstration":
         console()
     else:
         not_here_page()
