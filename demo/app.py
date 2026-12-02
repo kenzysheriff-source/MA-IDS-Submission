@@ -12,13 +12,23 @@ from ma_ids.experiments.synthetic_multistage_e2e_v1 import DEPLOYMENTS, EDGES, e
 from ma_ids.experiments.correlation_ambiguity_ablation_v1 import compare, link_pairs
 
 st.set_page_config(page_title="MA-IDS", layout="wide")
-st.title("MA-IDS")
+st.title("MA-IDS | Research demonstration")
 st.markdown("""<style>.block-container{padding-top:2rem;max-width:1440px} [data-testid="stMetric"]{border:1px solid #64748b55;border-radius:12px;padding:14px} [data-testid="stSidebar"]{border-right:1px solid #64748b55}</style>""",unsafe_allow_html=True)
-st.caption("Multi-Agent Intrusion Detection System")
-page = st.sidebar.radio("Workspace", ["Overview","Specialists","Federated learning","Federated security","Incident investigation","Threat hunting","Adaptation","Research evaluation"])
+st.caption("Independent detection · federated learning · evidence-aware coordination")
+workspace = st.sidebar.radio("Workspace", ["Overview", "Live demonstration", "Research evidence"])
+scenario = None
+if workspace == "Live demonstration":
+    scenario = st.sidebar.radio("Scenario", ["1 · Five specialists and federation", "2 · Two-agent collaboration", "3 · Constructed incident evaluation"])
+    page = "Incident investigation"
+elif workspace == "Research evidence":
+    page = st.sidebar.radio("Evaluation", ["Specialists","Federated learning","Federated security","Threat hunting","Adaptation","Research evaluation"])
+else:
+    page = "Overview"
+st.sidebar.caption("V15 · Offline research prototype")
 names = {"traffic_monitor":"Traffic Monitor", "behavior_analyst":"Behaviour Analyst", "privilege_escalation":"Privilege Escalation", "file_integrity":"File Integrity", "lateral_movement":"Lateral Movement"}
 adapters = dict(zip(names, ["Flow preprocessing", "User activity features", "System-call n-grams", "File event features", "Authentication graph"]))
 models = dict(zip(names, ["DQN","PPO","SAC","DQN","GAT + actor-critic"]))
+colors = dict(zip(names, ["#60a5fa","#2dd4bf","#fbbf24","#c084fc","#fb7185"]))
 @st.cache_data
 def load_archive(directory):
     root=Path(directory)
@@ -72,7 +82,8 @@ def research(page):
         st.caption("Native execution: separate source-specific cohorts; alert counts are not accuracy.")
         st.graphviz_chart('digraph { rankdir=TB; node [shape=box,style="rounded,filled",fillcolor="#e5edf5",fontcolor="#14283e"]; local [label="Five local network segments"]; agents [label="Native adapters and independent specialists"]; heads [label="Compatible replicas or score-rank heads"]; fl [label="Federated Coordinator"]; context [label="Knowledge and Incident Coordinators"]; output [label="Preserved alerts and incident evidence"]; local -> agents; agents -> heads; heads -> fl; fl -> heads; agents -> context; context -> output; }')
         st.table([{"Research question":"Detection (RQ1)","Finding":"Mixed performance against conventional baselines"},{"Research question":"Threat hunting (RQ2)","Finding":"Automatic retrospective evidence retrieval"},{"Research question":"Federation and privacy (RQ3)","Finding":"Measured utility costs and robust aggregation"},{"Research question":"Adaptation (RQ4)","Finding":"Delayed-label updates reduced F1"},{"Research question":"Collaboration (RQ5)","Finding":"Permissioned context exchange and incident association"}])
-        st.caption("V14 research scope and native execution summary")
+        st.caption("V15 · Table 4.1 · Reported source-native execution; no cross-dataset incident alignment.")
+        st.info("Start with Live demonstration. Research evidence contains the separate benchmark comparisons.")
     elif page == "Specialists":
         a = read_report(closure)["source_native"]
         metrics([("Decisions",a["total_decisions"]),("Original alerts",a["total_alerts"]),("Records per specialist",a["records_per_model"])])
@@ -85,6 +96,7 @@ def research(page):
     elif page == "Federated learning":
         from scripts.maids_final_scoped_fl_evidence_v1 import evaluate as audit_fl
         d=audit_fl(ROOT/"evaluation/federation/unsw_centralized_dnn_report.json",ROOT/"evaluation/federation/unsw_dp_sweep.json")
+        st.caption("One algorithm-independent coordinator interface; native parameters are aggregated only within compatible groups. The shared detector head is a separate experiment.")
         view=st.radio("Learning pathway",["Compatible DQN replicas","Compatible detector heads","Privacy"],horizontal=True)
         if view=="Compatible DQN replicas":
             st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style=rounded]; local [label="5 local DQN clients"]; agg [label="FedAvg"]; shared [label="Shared DQN"]; local -> agg -> shared; shared -> local [label="Broadcast"]; }')
@@ -155,17 +167,55 @@ if page != "Incident investigation":
         st.error("Evaluation evidence unavailable: "+str(exc))
     st.stop()
 
-mode = st.sidebar.radio("Experiment", ["Full system", "Two-agent collaboration", "Synthetic data evaluation"])
+mode = {"1 · Five specialists and federation":"Full system","2 · Two-agent collaboration":"Two-agent collaboration","3 · Constructed incident evaluation":"Synthetic data evaluation"}[scenario]
+st.header(scenario)
+if mode == "Full system":
+    research("Specialists")
+    st.subheader("Federated learning pathways")
+    st.graphviz_chart('digraph { rankdir=TB; node [shape=box,style="rounded,filled",fillcolor="#e5edf5",fontcolor="#14283e"]; local [label="Five independent specialist models"]; api [label="Common training and parameter interface"]; groups [label="Compatible specialist groups"]; head [label="Separate two-rank detector head"]; local -> api -> groups; local -> head; }')
+    research("Federated learning")
+    st.stop()
+if mode == "Two-agent collaboration":
+    st.caption("Only Traffic Monitor and Lateral Movement participate; other specialists abstain.")
+else:
+    st.caption("Constructed incident relationships; original specialist predictions remain fixed.")
+archive_default = Path.home()/"MACS999_project/ma_ids_clean/results/synthetic_multistage_native_v2"
+archive_directory = st.sidebar.text_input("Local archived evidence directory", value=os.environ.get("MAIDS_RESULTS_DIR",str(archive_default)))
+st.sidebar.caption("Optional for recorded summaries; required for scenario recomputation.")
 try:
-    archive, historical = load_archive(os.environ.get("MAIDS_RESULTS_DIR",str(Path.home()/"MACS999_project/ma_ids_clean/results/synthetic_multistage_native_v2")))
-except (OSError,ValueError,KeyError,TypeError):
-    st.error("Original evaluation archive unavailable or does not match the final study. Restore the archived results before running the simulation.")
+    archive, historical = load_archive(archive_directory)
+except (OSError,ValueError,KeyError,TypeError) as exc:
+    st.warning("Native-score archive unavailable or invalid. Showing repository evidence only; scenario recomputation is unavailable.")
+    with st.expander("Archive validation detail"):
+        st.code(str(exc))
+    if mode == "Two-agent collaboration":
+        fixture = read_report("evaluation/coordination/cross_site_demo.json")
+        agents = {"traffic_monitor","lateral_movement"}
+        before = [a for a in fixture["alerts_off"] if a["agent"] in agents]
+        after = [a for a in fixture["alerts_on"] if a["agent"] in agents]
+        routes = [r for r in fixture["routed_context"] if r["source_agent"] in agents and r["recipient_agent"] in agents]
+        st.caption("Two-agent projection of the recorded five-site software-flow fixture (not an independently run two-agent experiment).")
+        st.graphviz_chart('digraph { rankdir=LR; node [shape=box,style="rounded,filled",fontcolor="#14283e"]; t [label="Traffic Monitor\\nNetwork segment",fillcolor="#60a5fa"]; l [label="Lateral Movement\\nIdentity segment",fillcolor="#fb7185"]; b [label="Behaviour Analyst\\nNot included",fillcolor="#e5e7eb"]; p [label="Privilege Escalation\\nNot included",fillcolor="#e5e7eb"]; f [label="File Integrity\\nNot included",fillcolor="#e5e7eb"]; t -> l [label="Recorded context"]; }')
+        metrics([("Original alerts",len(before)),("Retained alerts",len(after)),("Recorded messages",len(routes))])
+        st.dataframe([{"Specialist":names[a["agent"]],"Event":a["event_id"],"Decision":a["decision"],"Priority":a["priority"]} for a in after],hide_index=True)
+        st.dataframe(routes,hide_index=True)
+        st.caption("Source: evaluation/coordination/cross_site_demo.json · software-flow evidence; no detection efficacy claim.")
+    else:
+        st.caption("Reported study totals · Table 4.16 · not recomputed in this session.")
+        metrics([("Constructed episodes",350),("Original alerts retained","449/449"),("Any-alert coverage","257/300")])
+        st.table([{"Policy":"Basic","Correct links":120,"Incorrect links":44,"Precision":f"{120/164:.2%}"},{"Policy":"Ambiguity-aware","Correct links":85,"Incorrect links":9,"Precision":f"{85/94:.2%}"}])
+        st.bar_chart(pd.DataFrame({"Correct links":[120,85],"Incorrect links":[44,9]},index=["Basic","Ambiguity-aware"]))
+        st.write("35 valid links withheld; original alerts and any-alert episode coverage unchanged.")
+        st.caption("Source: evaluation/coordination/study_notes.md. Restore the original archive to recompute these totals.")
     st.stop()
 if mode=="Synthetic data evaluation":
     selected=[c for batch in archive for c in batch]
 else:
     kind="full_five" if mode=="Full system" else "partial_two"
     options=[c for batch in archive for c in batch if c["kind"]==kind]
+    if not options:
+        st.error("No matching archived scenario.")
+        st.stop()
     selected=[options[0]]
 records = [r for c in selected for r in c["records"]]
 if st.session_state.get("mode") != mode or "step" not in st.session_state or "running" not in st.session_state:
@@ -191,7 +241,7 @@ for agent in names:
         cols[0].write(site.replace("segment_","").title())
         cols[1].write(dataset)
         cols[2].write(adapters[agent])
-        cols[3].write(names[agent]+" | "+models[agent])
+        cols[3].markdown(f":{dict(zip(names,['blue','green','orange','violet','red']))[agent]}[{names[agent]}] | {models[agent]}")
         if not rows: cols[4].caption("No data / inactive")
         elif step==0: cols[4].caption("Waiting")
         elif step==1: cols[4].write(f"{len(rows)} records")
@@ -211,7 +261,7 @@ if step>=4:
     if mode!="Synthetic data evaluation":
         graph=['digraph { rankdir=LR; node [shape=box,style="rounded,filled",fontname="Arial"]; edge [fontname="Arial"];']
         for agent in names:
-            color="#add8e6" if inputs[agent] else "#e5e7eb"
+            color=colors[agent] if inputs[agent] else "#e5e7eb"
             status=f"{inputs[agent]} records / {alerts[agent]} alerts" if inputs[agent] else "No data"
             graph.append(f'{agent} [label="{names[agent]}\\n{status}",fillcolor="{color}"];')
         for src,dst in EDGES:
@@ -222,7 +272,7 @@ if step>=4:
                 graph.append(f'{src} -> {dst} [style=dashed,color="#9ca3af"];')
         graph.append("}")
         st.graphviz_chart("\n".join(graph))
-        st.caption("Green solid: context routed. Grey dashed: authorized route unused. Blue: data available. Grey node: no data.")
+        st.caption("Green solid: context routed. Grey dashed: authorized route unused. Coloured node: data available. Grey node: no data.")
     st.table([{"Sender":names[a],"Receiver":names[b],"Messages":counts[a,b],"Status":"Used" if counts[a,b] else "Unused"} for a,b in EDGES])
     st.caption("Context routing and incident association are separate: a recipient can receive context without producing a positive alert.")
     st.subheader("Ambiguity-aware incident association")
