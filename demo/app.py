@@ -517,6 +517,7 @@ def console():
         "partial_three": "Three-agent collaboration",
         "missing_stage": "Incomplete incident evidence",
         "delayed": "Delayed security evidence",
+        "mixed": "Association improvement (mixed evidence)",
         "decoy": "Ambiguous incident association",
         "benign": "Normal activity",
     }
@@ -526,13 +527,18 @@ def console():
         "partial_three": "Behaviour, Privilege and File specialists receive evidence; other agents abstain.",
         "missing_stage": "One stage is missing; the system must not invent evidence.",
         "delayed": "Related observations are separated by more than the 300-second linking window.",
+        "mixed": "Five related specialist alerts plus one unrelated lateral movement alert sharing the same token. Compare retained and withheld links.",
         "decoy": "Two lateral movement alerts compete for the same traffic alert. One belongs to a different incident.",
         "benign": "Normal example observations do not generate alerts.",
     }
     kind = st.selectbox("Choose a demonstration", list(labels), format_func=labels.get)
     st.caption(descriptions[kind])
     batch = scripted_batches((42,), 1)[0]
-    if kind == "decoy":
+    if kind == "mixed":
+        # Include every original stage and the separate competing lateral alert.
+        selected = [dict(c, records=[dict(r, decision=1) for r in c["records"]])
+                    for c in batch if c["kind"] in ("full_five", "decoy")]
+    elif kind == "decoy":
         # Include the original incident and the competing decoy.
         selected = [dict(c, records=[dict(r, decision=1) for r in c["records"]
                                     if r["agent"] in ("traffic_monitor", "lateral_movement")])
@@ -544,7 +550,7 @@ def console():
         st.info("No example available.")
         return
     records = [r for c in selected for r in c["records"]]
-    state_key = ("illustrative-v2", kind)
+    state_key = ("illustrative-v3", kind)
     if st.session_state.get("console_key") != state_key:
         st.session_state.update(console_key=state_key, step=0, running=False)
     b1, b2, b3 = st.columns(3)
@@ -612,6 +618,13 @@ def console():
         if t["all_original_positive_alerts_preserved"]:
             st.success("All original alerts preserved. Only context and relationships are evaluated.")
         m = compare(records, windows=(300,))[0]
+        before = m["baseline"]["precision"]
+        after = m["ambiguity_aware"]["precision"]
+        if before is not None and after is not None and after > before:
+            st.subheader("Association precision improvement")
+            metric_row([("Basic precision", pct(before)), ("Ambiguity-aware precision", pct(after)),
+                        ("Improvement (percentage points)", f"+{100 * (after-before):.2f}"),
+                        ("Original alerts retained", f"{m['positive_specialist_alerts_after']}/{m['positive_specialist_alerts_before']}")])
         st.dataframe(pd.DataFrame([{"Rule": "Basic", "Correct": m["baseline"]["correct"],
                                     "Incorrect": m["baseline"]["incorrect"], "Precision": pct(m["baseline"]["precision"])},
                                    {"Rule": "Ambiguity-aware", "Correct": m["ambiguity_aware"]["correct"],
