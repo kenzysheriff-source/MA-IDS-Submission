@@ -2,8 +2,7 @@
 
 Every result on these pages is read from a digest-verified file in ``evaluation/``
 through ``demo/evidence.py``. The live console executes the repository's own
-coordinator on either scripted mock decisions (runs anywhere, labelled as such)
-or on a trusted local archive of frozen native scores.
+coordinator on explicitly illustrative, predefined example decisions.
 """
 from __future__ import annotations
 
@@ -510,32 +509,42 @@ def scripted_batches(seeds, repeats):
 def console():
     st.title("Live demonstration")
     st.caption("Specialist decisions, context routing and incident association")
-    archive_dir = os.environ.get("MAIDS_RESULTS_DIR", str(Path.home() / "MACS999_project/ma_ids_clean/results/synthetic_multistage_native_v2"))
-    archive_ok = True
-    try:
-        archive = load_archive(archive_dir)
-    except (OSError, ValueError, KeyError, TypeError):
-        archive_ok = False
-    sources = (["Archived replay"] if archive_ok else []) + ["Illustrative simulation"]
-    c1, c2, c3 = st.columns(3)
-    source = c1.radio("Decision source", sources)
-    kinds = ["full_five", "partial_two", "partial_three", "missing_stage", "delayed", "decoy", "benign", "all"]
-    kind = c2.selectbox("Scenario type", kinds, format_func=lambda k: "All 70 episodes per seed" if k == "all" else k.replace("_", " "))
-    seed = c3.selectbox("Seed", [42, 43, 44, 45, 46])
-    if source == "Illustrative simulation":
-        batch = scripted_batches((seed,), 10)[0]
+    st.info("Illustrative simulation: predefined example decisions; coordination rules run live. "
+            "Verified research results remain on the experiment pages.")
+    labels = {
+        "full_five": "Full five-agent collaboration",
+        "partial_two": "Two-agent collaboration",
+        "partial_three": "Three-agent collaboration",
+        "missing_stage": "Incomplete incident evidence",
+        "delayed": "Delayed security evidence",
+        "decoy": "Ambiguous incident association",
+        "benign": "Normal activity",
+    }
+    descriptions = {
+        "full_five": "All five specialists receive suspicious example observations.",
+        "partial_two": "Only Traffic Monitor and Lateral Movement receive evidence; other agents abstain.",
+        "partial_three": "Behaviour, Privilege and File specialists receive evidence; other agents abstain.",
+        "missing_stage": "One stage is missing; the system must not invent evidence.",
+        "delayed": "Related observations are separated by more than the 300-second linking window.",
+        "decoy": "Two lateral movement alerts compete for the same traffic alert. One belongs to a different incident.",
+        "benign": "Normal example observations do not generate alerts.",
+    }
+    kind = st.selectbox("Choose a demonstration", list(labels), format_func=labels.get)
+    st.caption(descriptions[kind])
+    batch = scripted_batches((42,), 1)[0]
+    if kind == "decoy":
+        # Include the original incident and the competing decoy.
+        selected = [dict(c, records=[dict(r, decision=1) for r in c["records"]
+                                    if r["agent"] in ("traffic_monitor", "lateral_movement")])
+                    for c in batch if c["kind"] in ("full_five", "decoy")]
     else:
-        st.caption("Using verified archived specialist decisions.")
-        batch = archive[seed - 42]
-    if not archive_ok:
-        with st.expander("Archived replay setup"):
-            st.caption(f"Verified archive unavailable at `{archive_dir}`. Set MAIDS_RESULTS_DIR to enable replay.")
-    selected = batch if kind == "all" else [c for c in batch if c["kind"] == kind][:1]
+        selected = [dict(c, records=[dict(r, decision=int(kind != "benign")) for r in c["records"]])
+                    for c in batch if c["kind"] == kind]
     if not selected:
-        st.info("No episode of this type in the selected batch.")
+        st.info("No example available.")
         return
     records = [r for c in selected for r in c["records"]]
-    state_key = (source, kind, seed)
+    state_key = ("illustrative-v2", kind)
     if st.session_state.get("console_key") != state_key:
         st.session_state.update(console_key=state_key, step=0, running=False)
     b1, b2, b3 = st.columns(3)
@@ -568,7 +577,7 @@ def console():
             elif step == 1:
                 cols[4].write(f"{len(rows)} record(s)")
             elif step == 2:
-                cols[4].write("Compatible replay record")
+                cols[4].write("Example input compatible")
             else:
                 cols[4].write(f"{sum(r['decision'] for r in rows)} alert(s)")
     if step >= 4:
@@ -599,9 +608,9 @@ def console():
         t = report["totals"]
         metric_row([("Alerts without coordination", t["positive_specialist_alerts_off"]),
                     ("Alerts with coordination", t["positive_specialist_alerts_on"]),
-                    ("Corroborated alerts", t["corroborated_alerts_on"])])
+                    ("Alerts with supporting context", t["corroborated_alerts_on"])])
         if t["all_original_positive_alerts_preserved"]:
-            st.success("Every original specialist alert was preserved; coordination only added context and links.")
+            st.success("All original alerts preserved. Only context and relationships are evaluated.")
         m = compare(records, windows=(300,))[0]
         st.dataframe(pd.DataFrame([{"Rule": "Basic", "Correct": m["baseline"]["correct"],
                                     "Incorrect": m["baseline"]["incorrect"], "Precision": pct(m["baseline"]["precision"])},
@@ -609,7 +618,30 @@ def console():
                                     "Incorrect": m["ambiguity_aware"]["incorrect"],
                                     "Precision": pct(m["ambiguity_aware"]["precision"])}]),
                      hide_index=True, width="stretch")
-        st.caption("Correct/incorrect use the constructed episode identity as synthetic truth.")
+        st.caption("Illustrative link counts, not measured detector performance. Correctness uses predefined incident membership.")
+        st.write("**Alert-by-alert association decisions**")
+        lookup = {r["event_id"]: (f"A{i+1} · {NAMES[r['agent']]}", r)
+                  for i, r in enumerate(records)}
+        details = []
+        for left, right in sorted(basic):
+            la, lr = lookup[left]
+            ra, rr = lookup[right]
+            details.append({"Alert 1": la, "Alert 2": ra,
+                            "Example truth": "Same incident" if lr["incident_id"] == rr["incident_id"] else "Different incidents",
+                            "Basic rule": "Linked",
+                            "Ambiguity-aware": "Withheld" if (left, right) in withheld else "Linked"})
+        if details:
+            st.dataframe(pd.DataFrame(details), hide_index=True, width="stretch")
+        else:
+            st.info("No eligible alert pairs in this example.")
+        if withheld:
+            st.warning(f"{len(withheld)} uncertain associations withheld, including "
+                       f"{m['abstained_correct']} correct and {m['abstained_incorrect']} incorrect links. "
+                       "All original alerts remain available.")
+        elif basic:
+            st.info("No competing candidates: both rules retain the same eligible links.")
+        if not accepted:
+            st.caption("No accepted links means association precision is undefined, not 100%.")
     if st.session_state.running:
         if step >= 5:
             st.session_state.running = False
